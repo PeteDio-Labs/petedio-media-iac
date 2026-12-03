@@ -1,0 +1,29 @@
+# Builds the port-sync image with curl and jq baked in (PET-975), so a container
+# start runs no `apk add`. The build needs the Alpine CDN once, when the image is
+# missing. A recreate afterwards reads the local image and needs no network.
+---
+- name: qbit port-sync — build directory
+  ansible.builtin.file:
+    path: "{{ qbit_dir }}/port-sync-image"
+    state: directory
+    mode: "0755"
+
+- name: qbit port-sync — Dockerfile
+  ansible.builtin.copy:
+    dest: "{{ qbit_dir }}/port-sync-image/Dockerfile"
+    mode: "0644"
+    content: |
+      # Managed by Ansible — DO NOT EDIT (petedio-media-iac, PET-975)
+      FROM {{ qbit_image_portsync_base }}
+      RUN apk add --no-cache curl jq
+  register: qbit_portsync_dockerfile
+
+- name: qbit port-sync — build the image
+  community.docker.docker_image:
+    name: "{{ qbit_image_portsync.split(':')[0] }}"
+    tag: "{{ qbit_image_portsync.split(':')[1] }}"
+    source: build
+    build:
+      path: "{{ qbit_dir }}/port-sync-image"
+      pull: false
+    force_source: "{{ qbit_portsync_dockerfile.changed }}"

@@ -1,0 +1,63 @@
+# The stack's watchdogs on 110 (PET-975). Both were hand-placed in May 2026 and sat
+# in no repo. The bounce watchdog is declared here. The second one, PB.10
+# (qbit-vpn-watchdog), opened Pete Bot v2 plan cards. Pete Bot v2 plan cards no longer
+# exist in pete-bot, so the role removes it instead of declaring it.
+#
+# Opt-in: `--tags qbit_watchdog`. Neither task restarts the stack. The watchdog script
+# only runs from its timer.
+---
+- name: qbit watchdog — script
+  ansible.builtin.template:
+    src: watchdog.sh.j2
+    dest: "{{ qbit_watchdog_script }}"
+    mode: "0755"
+  register: qbit_wd_script
+
+- name: qbit watchdog — service unit
+  ansible.builtin.template:
+    src: qbittorrent-vpn-watchdog.service.j2
+    dest: /etc/systemd/system/qbittorrent-vpn-watchdog.service
+    mode: "0644"
+  register: qbit_wd_service
+
+- name: qbit watchdog — timer unit
+  ansible.builtin.template:
+    src: qbittorrent-vpn-watchdog.timer.j2
+    dest: /etc/systemd/system/qbittorrent-vpn-watchdog.timer
+    mode: "0644"
+  register: qbit_wd_timer
+
+- name: qbit watchdog — enable the timer
+  ansible.builtin.systemd_service:
+    name: qbittorrent-vpn-watchdog.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ qbit_wd_service.changed or qbit_wd_timer.changed }}"
+
+# The PB.10 watchdog. state: absent is idempotent when the files are already gone.
+- name: qbit watchdog — stop the retired PB.10 timer
+  ansible.builtin.systemd_service:
+    name: qbit-vpn-watchdog.timer
+    enabled: false
+    state: stopped
+  failed_when: false
+  register: qbit_pb10_stop
+  when: qbit_pb10_remove | bool
+
+- name: qbit watchdog — remove the retired PB.10 files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/qbit-vpn-watchdog.timer
+    - /etc/systemd/system/qbit-vpn-watchdog.service
+    - /usr/local/bin/qbit-vpn-watchdog.sh
+  register: qbit_pb10_files
+  when: qbit_pb10_remove | bool
+
+- name: qbit watchdog — reload systemd after the PB.10 removal
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when:
+    - qbit_pb10_remove | bool
+    - qbit_pb10_files.changed

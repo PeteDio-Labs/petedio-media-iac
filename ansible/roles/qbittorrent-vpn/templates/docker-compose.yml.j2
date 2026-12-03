@@ -4,7 +4,7 @@
 # Three-service stack on LXC 110:
 #   1. gluetun       — ProtonVPN WireGuard tunnel + kill switch + NAT-PMP port forward
 #   2. qbittorrent   — LinuxServer.io image with VueTorrent UI mod, network=service:gluetun
-#   3. port-sync     — alpine sidecar, syncs gluetun's forwarded port → qBit listen port
+#   3. port-sync     — alpine sidecar with curl and jq built in, syncs gluetun's forwarded port → qBit listen port
 #
 # The header on the previous copy of this file credited
 # `infrastructure/ansible/templates/...` in the retired homelab-infra repo and called
@@ -131,9 +131,8 @@ services:
       SYNC_INTERVAL: "300"
     volumes:
       - /opt/qbittorrent-vpn/port-sync/port-sync.sh:/port-sync.sh:ro
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        apk add --no-cache curl jq >/dev/null
-        exec /bin/sh /port-sync.sh
+    # curl and jq are in the image (tasks/portsync-image.yml, PET-975), so a start
+    # runs no `apk add` and a recreate during an Alpine CDN fault still syncs.
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/port-sync.sh"]
     restart: unless-stopped
