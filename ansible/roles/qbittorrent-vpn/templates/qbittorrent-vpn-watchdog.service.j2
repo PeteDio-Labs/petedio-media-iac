@@ -1,0 +1,9 @@
+# Managed by Ansible — DO NOT EDIT (petedio-media-iac, PET-975)
+[Unit]
+Description=qBittorrent + gluetun stack watchdog
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart={{ qbit_watchdog_script }}

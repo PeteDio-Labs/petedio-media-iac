@@ -66,7 +66,6 @@ qbit_health_delay: 10
 # reintroduce one shared `qbit_registry` unless one registry really fronts all
 # three, because that is the shape that failed silently.
 qbit_image_gluetun: "qmcgaw/gluetun:latest"
-qbit_image_portsync: "alpine:3.20"
 qbit_image_qbittorrent: "lscr.io/linuxserver/qbittorrent:latest"
 
 # Pulling restarts the containers. qBittorrent resumes its torrents on restart,
@@ -156,3 +155,28 @@ proton_server_countries: Switzerland
 # The setting lives only in qBittorrent's preferences, so tasks/incomplete-ext.yml
 # converges it. It is opt-in: `--tags qbit_incomplete_ext`.
 qbit_incomplete_files_ext: true
+
+# ------------------------------------------------------------------ watchdog --
+# PET-975. The bounce watchdog (tasks/watchdog.yml) restarts the whole stack after
+# `qbit_watchdog_threshold` failed ticks in a row, and never twice inside
+# `qbit_watchdog_cooldown` seconds. A tick that sees a new forwarded port is not a
+# failure. Opt-in: `--tags qbit_watchdog`.
+qbit_watchdog_script: /opt/qbittorrent-vpn/watchdog.sh
+qbit_watchdog_state_dir: /var/lib/qbittorrent-vpn-watchdog
+qbit_watchdog_interval: 3min
+qbit_watchdog_threshold: 3
+qbit_watchdog_cooldown: 1800
+
+# Pete Bot v2 plan cards no longer exist, so the PB.10 watchdog
+# (qbit-vpn-watchdog.timer) is removed.
+qbit_pb10_remove: true
+
+# ------------------------------------------------------ port-sync image --
+# The sidecar needs curl and jq. It used to run `apk add` at every start, so a
+# recreate during an Alpine CDN fault left it without both. The role builds the
+# image once, on the host, from `qbit_image_portsync_base`, and compose runs that
+# image with `pull_policy: never`. The `docker.pdlab.dev` mirror the plan named no
+# longer exists (PET-389), so the image is local. image-digests.sh prints `none` for
+# it, and the role never pulls it.
+qbit_image_portsync_base: "alpine:3.20"
+qbit_image_portsync: "qbit-port-sync:alpine3.20"
