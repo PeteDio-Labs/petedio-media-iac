@@ -1,0 +1,59 @@
+# The custom format drift computation for tasks/scoring.yml. It is split out so the
+# test suite includes this exact file. It is pure: it reads declared vars and a
+# recorded API answer, sets facts, and touches no host.
+#
+# Reads:
+#   servarr_custom_formats  declared formats, keyed by name
+#   servarr_cf_live         the list GET /customformat returns
+#
+# Sets:
+#   servarr_cf_drift        one line per format that is missing or differs
+#   servarr_cf_writes       one {name, live_id, body} per POST (live_id 0) or PUT
+---
+- name: Servarr scoring — compute custom format drift
+  ansible.builtin.set_fact:
+    servarr_cf_drift: "{{ _cf.drift | from_json }}"
+    servarr_cf_writes: "{{ _cf.writes | from_json }}"
+  vars:
+    _cf:
+      drift: |-
+        {%- set out = [] -%}
+        {%- for name, decl in servarr_custom_formats.items() -%}
+        {%- set live = servarr_cf_live | selectattr('name', 'equalto', name) | list -%}
+        {%- if live | length == 0 -%}
+        {{- out.append(name ~ ': missing -> create') -}}
+        {%- else -%}
+        {%- set want = decl.specs -%}
+        {%- set have = [] -%}
+        {%- for s in live[0].specifications -%}
+        {{- have.append({'name': s.name, 'implementation': s.implementation, 'negate': s.negate, 'required': s.required, 'value': (s.fields | selectattr('name', 'equalto', 'value') | first).value}) -}}
+        {%- endfor -%}
+        {%- set norm = [] -%}
+        {%- for s in want -%}
+        {{- norm.append({'name': s.name, 'implementation': s.implementation | default('ReleaseTitleSpecification'), 'negate': s.negate | default(false), 'required': s.required | default(false), 'value': s.value}) -}}
+        {%- endfor -%}
+        {%- if (norm | sort(attribute='name')) != (have | sort(attribute='name')) or live[0].includeCustomFormatWhenRenaming != (decl.includeCustomFormatWhenRenaming | default(false)) -%}
+        {{- out.append(name ~ ': specifications differ -> update') -}}
+        {%- endif -%}
+        {%- endif -%}
+        {%- endfor -%}
+        {{ out | to_json }}
+      writes: |-
+        {%- set out = [] -%}
+        {%- for name, decl in servarr_custom_formats.items() -%}
+        {%- set live = servarr_cf_live | selectattr('name', 'equalto', name) | list -%}
+        {%- set specs = [] -%}
+        {%- for s in decl.specs -%}
+        {{- specs.append({'name': s.name, 'implementation': s.implementation | default('ReleaseTitleSpecification'), 'negate': s.negate | default(false), 'required': s.required | default(false), 'fields': [{'name': 'value', 'value': s.value}]}) -}}
+        {%- endfor -%}
+        {%- set body = {'name': name, 'includeCustomFormatWhenRenaming': decl.includeCustomFormatWhenRenaming | default(false), 'specifications': specs} -%}
+        {{- out.append({'name': name, 'live_id': (live[0].id if live | length > 0 else 0), 'body': body}) -}}
+        {%- endfor -%}
+        {{ out | to_json }}
+
+- name: Servarr scoring — keep only the writes that change something
+  ansible.builtin.set_fact:
+    servarr_cf_writes: >-
+      {{ servarr_cf_writes
+         | selectattr('name', 'in', servarr_cf_drift | map('regex_replace', ': .*$', '') | list)
+         | list }}

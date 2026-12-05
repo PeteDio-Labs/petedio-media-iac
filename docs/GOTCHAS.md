@@ -390,3 +390,21 @@ Two traps this sets:
 - **Another repo declares 222 too.** `petedio-iac` holds `roles/lxc-features` and
   `roles/lxc-startup`, and the first fails on a container it does not name. Add 222 to
   both there.
+
+## Radarr scoring prefers H.264 (opt-in)
+
+`servarr_custom_formats` and `servarr_profile_scores` in `inventory/host_vars/radarr.yml`
+declare two custom formats and their scores in profile `HD-1080p`. Apply from `ansible/`
+with `--limit radarr --tags scoring`, and run `--check --diff` first. A merge applies nothing.
+
+- **Scores are positive on purpose.** Radarr rejects a release scoring below
+  `minFormatScore` (0). A penalty on HEVC or EAC3 would block a title that exists only in
+  HEVC, so the role rewards H.264 and AAC or AC3 instead and leaves the gate alone.
+- **Quality outranks score.** A Bluray-1080p HEVC copy still beats a WEBDL-1080p H.264
+  copy. The scores break ties inside one quality.
+- **The role never sets `upgradeAllowed`, the cutoff or `minFormatScore`.** With
+  `upgradeAllowed` false, no score replaces a file already in the library. Turning it on
+  would let Radarr swap every HEVC or EAC3 copy for a better-scoring one, which churns
+  bandwidth and the 196 GiB staging volume.
+- **The patterns match release titles only.** A title with no codec tag scores 0.
+- Sonarr is not covered. Add `servarr_custom_formats` to `sonarr.yml` to reuse the role.

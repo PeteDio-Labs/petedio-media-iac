@@ -34,7 +34,7 @@
   register: servarr_config_raw
   check_mode: false
   no_log: true
-  tags: [indexers, naming]
+  tags: [indexers, naming, scoring]
 
 - name: "{{ servarr_app }} — extract API key and port"
   ansible.builtin.set_fact:
@@ -45,7 +45,7 @@
       {{ (servarr_config_raw.content | b64decode
           | regex_search('<Port>([^<]+)</Port>', '\1') | first) }}
   no_log: true
-  tags: [indexers, naming]
+  tags: [indexers, naming, scoring]
 
 # ---------------------------------------------------------------- indexers --
 # Declared Prowlarr indexer settings (PET-296). Empty for sonarr and radarr, so
@@ -78,6 +78,19 @@
       tags: [naming, never]
   when: (servarr_naming | default({}) | length) > 0
   tags: [naming, never]
+
+# ----------------------------------------------------------------- scoring --
+# Declared Radarr custom formats and profile scores. Empty for the other apps, so
+# the include never runs there. Opt-in through `never`, for the reason above:
+#
+#   ansible-playbook playbooks/media-roles.yml --limit radarr --tags scoring --check --diff
+- name: "{{ servarr_app }} — converge the declared custom formats and scores"
+  ansible.builtin.include_tasks:
+    file: scoring.yml
+    apply:
+      tags: [scoring, never]
+  when: (servarr_custom_formats | default({}) | length) > 0
+  tags: [scoring, never]
 
 # ------------------------------------------------------------ version state --
 # /api/<v>/update returns the release feed newest-first, each entry flagged

@@ -5,3 +5,35 @@ media_timezone: "America/Chicago"
 
 # Lifecycle (stack-up / stack-down / stack-power)
 media_health_port: 7878
+
+# Scoring (H.264 preference). Apply with
+# `ansible-playbook playbooks/media-roles.yml --limit radarr --tags scoring`; add `--check --diff` first.
+#
+# Why: most remote clients on plex-remote (244) cannot direct play HEVC with EAC3
+# audio, so 244 transcodes every stream and some clients fail with a playback error.
+# 1080p H.264 with AAC or AC3 has direct played. The note is in the vault,
+# Hosts/244-plex-remote.md, "Keep remote titles in H.264, not HEVC with EAC3".
+#
+# The scores are all positive on purpose. Radarr rejects a release whose total score
+# is below the profile's `minFormatScore` (0), so a penalty on HEVC or EAC3 would block
+# a title that exists only in HEVC. A bonus on H.264 and on AAC or AC3 ranks the same
+# way without blocking anything: H.264 + AC3 (150) > H.264 + EAC3 (100) > HEVC + AC3
+# (50) > HEVC + EAC3 (0, still grabbed).
+#
+# Radarr ranks quality first and custom format score second, so a Bluray-1080p HEVC
+# copy still beats a WEBDL-1080p H.264 copy. The scores break ties inside one quality.
+# The profile's `upgradeAllowed` stays false, so no score here replaces a file that
+# is already in the library.
+servarr_profile_name: "HD-1080p"
+servarr_custom_formats:
+  "H.264":
+    specs:
+      - name: "H.264 in the title"
+        value: '(?<![a-z0-9])(x264|h[. ]?264|avc)(?![a-z0-9])'
+  "AAC or AC3 audio":
+    specs:
+      - name: "AAC, AC3 or DD5.1 in the title"
+        value: '(?<![a-z0-9-])(aac[\d.]*|ac-?3|dd[257]\.?[01])(?![a-z0-9])'
+servarr_profile_scores:
+  "H.264": 100
+  "AAC or AC3 audio": 50
