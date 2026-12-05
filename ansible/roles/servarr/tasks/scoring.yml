@@ -1,0 +1,120 @@
+# servarr — converge Radarr's custom formats and one quality profile's format
+# scores to `servarr_custom_formats` and `servarr_profile_scores`.
+# tasks/main.yml includes this file only when `servarr_custom_formats` is non-empty
+# and the run passes `--tags scoring`.
+#
+# NOTHING APPLIES THIS ON MERGE. Apply it by hand from ansible/:
+#
+#   ansible-playbook playbooks/media-roles.yml --limit radarr --tags scoring --check --diff
+#   ansible-playbook playbooks/media-roles.yml --limit radarr --tags scoring
+#
+# The role writes only a format that is missing or differs, and only a score that
+# differs. It never touches `upgradeAllowed`, the cutoff, `minFormatScore` or the
+# quality order, so it cannot start an upgrade sweep. It leaves unrelated formats
+# alone.
+---
+- name: "{{ servarr_app }} — read the custom formats"
+  ansible.builtin.uri:
+    url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/customformat"
+    headers:
+      X-Api-Key: "{{ servarr_api_key }}"
+    return_content: true
+    timeout: 30
+  register: servarr_cf_get
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: "{{ servarr_app }} — read the quality profiles"
+  ansible.builtin.uri:
+    url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/qualityprofile"
+    headers:
+      X-Api-Key: "{{ servarr_api_key }}"
+    return_content: true
+    timeout: 30
+  register: servarr_profiles_get
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: "{{ servarr_app }} — find the profile {{ servarr_profile_name }}"
+  ansible.builtin.set_fact:
+    servarr_cf_live: "{{ servarr_cf_get.json }}"
+    servarr_profile_live: >-
+      {{ servarr_profiles_get.json
+         | selectattr('name', 'equalto', servarr_profile_name) | first }}
+  no_log: true
+
+- name: "{{ servarr_app }} — work out which formats drift"
+  ansible.builtin.include_tasks: scoring-drift-formats.yml
+
+- name: "{{ servarr_app }} — work out which scores drift"
+  ansible.builtin.include_tasks: scoring-drift-profile.yml
+  vars:
+    servarr_cf_pending: "{{ servarr_cf_writes | selectattr('live_id', 'equalto', 0) | map(attribute='name') | list }}"
+
+- name: "{{ servarr_app }} — report scoring drift"
+  ansible.builtin.debug:
+    msg: >-
+      Read {{ servarr_cf_live | length }} live custom formats and profile
+      {{ servarr_profile_name }} with {{ servarr_profile_live.formatItems | length }} format items.
+      Format drift: {{ servarr_cf_drift if servarr_cf_drift | length > 0 else 'none in the ' ~ servarr_custom_formats | length ~ ' declared formats' }}.
+      Score drift: {{ servarr_score_drift if servarr_score_drift | length > 0 else 'none in the ' ~ servarr_profile_scores | length ~ ' declared scores' }}.
+
+- name: "{{ servarr_app }} — create or update the custom formats"
+  ansible.builtin.uri:
+    url: >-
+      http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/customformat{{
+      '/' ~ item.live_id if item.live_id != 0 else '' }}
+    method: "{{ 'PUT' if item.live_id != 0 else 'POST' }}"
+    headers:
+      X-Api-Key: "{{ servarr_api_key }}"
+    body_format: json
+    body: "{{ item.body | combine({'id': item.live_id} if item.live_id != 0 else {}) }}"
+    status_code: [200, 201, 202]
+    timeout: 30
+  loop: "{{ servarr_cf_writes }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: true
+  no_log: true
+
+# A format created above has no row in the profile until the app is read again.
+- name: "{{ servarr_app }} — read the profile again after format writes"
+  ansible.builtin.uri:
+    url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/qualityprofile/{{ servarr_profile_live.id }}"
+    headers:
+      X-Api-Key: "{{ servarr_api_key }}"
+    return_content: true
+    timeout: 30
+  register: servarr_profile_reget
+  changed_when: false
+  check_mode: false
+  no_log: true
+  when: servarr_cf_writes | length > 0
+
+- name: "{{ servarr_app }} — use the fresh profile"
+  ansible.builtin.set_fact:
+    servarr_profile_live: "{{ servarr_profile_reget.json }}"
+  no_log: true
+  when: servarr_cf_writes | length > 0 and not ansible_check_mode
+
+- name: "{{ servarr_app }} — recompute the score drift on the fresh profile"
+  ansible.builtin.include_tasks: scoring-drift-profile.yml
+  vars:
+    servarr_cf_pending: []
+  when: servarr_cf_writes | length > 0 and not ansible_check_mode
+
+- name: "{{ servarr_app }} — write the profile scores"
+  ansible.builtin.uri:
+    url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/qualityprofile/{{ servarr_profile_put.id }}"
+    method: PUT
+    headers:
+      X-Api-Key: "{{ servarr_api_key }}"
+    body_format: json
+    body: "{{ servarr_profile_put }}"
+    status_code: [200, 202]
+    timeout: 30
+  when: servarr_profile_put | length > 0
+  changed_when: true
+  no_log: true
