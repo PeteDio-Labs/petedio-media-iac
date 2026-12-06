@@ -1,0 +1,11 @@
+# Managed by Ansible — DO NOT EDIT (petedio-media-iac, PET-975)
+[Unit]
+Description=Run the qBittorrent + gluetun watchdog every {{ qbit_watchdog_interval }}
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec={{ qbit_watchdog_interval }}
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

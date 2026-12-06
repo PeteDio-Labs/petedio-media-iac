@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Managed by Ansible — DO NOT EDIT
+# Source: ansible/roles/qbittorrent-vpn/templates/watchdog.sh.j2 (petedio-media-iac, PET-975)
+#
+# Bounces the qBittorrent + gluetun stack when the tunnel is wedged. One tick per
+# timer run. Two failure counters, both reset by a healthy tick:
+#
+#   vpn_empty      gluetun reports no public IP (the wedge from 2026-05-06).
+#   firewalled     qBittorrent is firewalled with dht_nodes=0, so the forwarded port is stale.
+#
+# A bounce needs {{ qbit_watchdog_threshold }} failures in a row and {{ qbit_watchdog_cooldown }} s since the last
+# bounce. A forwarded port that changed since the last tick is not a failure: port-sync
+# applies the new port within one sync interval, and a stack that is recovering by
+# itself must not be restarted (PET-975).
+set -uo pipefail
+
+STATE_DIR="{{ qbit_watchdog_state_dir }}"
+COMPOSE_DIR="{{ qbit_dir }}"
+CONTROL="http://127.0.0.1:8000"
+THRESHOLD={{ qbit_watchdog_threshold }}
+COOLDOWN={{ qbit_watchdog_cooldown }}
+
+log() { echo "qbit-watchdog: $*"; }
+
+for bin in curl jq docker; do
+  command -v "$bin" >/dev/null 2>&1 || { log "FATAL missing $bin"; exit 2; }
+done
+mkdir -p "$STATE_DIR"
+
+read_num() { local v; v=$(cat "$STATE_DIR/$1" 2>/dev/null || true); [[ "$v" =~ ^[0-9]+$ ]] && echo "$v" || echo 0; }
+write_num() { echo "$2" > "$STATE_DIR/$1"; }
+
+vpn_empty=$(read_num vpn_empty)
+firewalled=$(read_num firewalled)
+
+# --- port-change guard -------------------------------------------------------------
+port=$(curl -fsS -m 5 "$CONTROL/v1/portforward" 2>/dev/null | jq -r '.port // empty' 2>/dev/null || true)
+last_port=$(cat "$STATE_DIR/last_port" 2>/dev/null || true)
+port_changed=0
+if [[ "$port" =~ ^[0-9]+$ && "$port" != "0" ]]; then
+  if [[ -n "$last_port" && "$port" != "$last_port" ]]; then
+    port_changed=1
+    log "port-change forwarded_port ${last_port}->${port}; resetting firewalled count (was ${firewalled}), not counting this tick"
+    firewalled=0
+  fi
+  echo "$port" > "$STATE_DIR/last_port"
+fi
+
+# --- tunnel check ------------------------------------------------------------------
+ip=$(curl -fsS -m 8 "$CONTROL/v1/publicip/ip" 2>/dev/null | jq -r '.public_ip // empty' 2>/dev/null || true)
+if [[ -z "$ip" ]]; then vpn_empty=$((vpn_empty + 1)); else vpn_empty=0; fi
+
+# --- qBittorrent check -------------------------------------------------------------
+# In-namespace request: a host-origin one is SNAT'd outside the WebUI allowlist (GOTCHAS.md).
+info=$(docker exec {{ qbit_container }} curl -fsS -m 8 "{{ qbit_api }}/api/v2/transfer/info" 2>/dev/null || true)
+status=$(jq -r '.connection_status // empty' <<<"$info" 2>/dev/null || true)
+dht=$(jq -r '.dht_nodes // empty' <<<"$info" 2>/dev/null || true)
+if [[ -z "$status" ]]; then
+  # Could not read qBittorrent. Say so and leave the counter alone: an unreadable
+  # WebUI is not evidence of a stale port.
+  log "unreadable qBittorrent transfer info; firewalled count unchanged at ${firewalled}"
+elif [[ "$port_changed" == "1" ]]; then
+  :
+elif [[ "$status" == "firewalled" && "$dht" == "0" ]]; then
+  firewalled=$((firewalled + 1))
+else
+  firewalled=0
+fi
+
+write_num vpn_empty "$vpn_empty"
+write_num firewalled "$firewalled"
+log "tick public_ip=$([[ -n "$ip" ]] && echo set || echo empty) port=${port:-none} status=${status:-unreadable} dht_nodes=${dht:-?} vpn_empty=${vpn_empty} firewalled=${firewalled} port_changed=${port_changed}"
+
+reason=""
+(( vpn_empty >= THRESHOLD )) && reason="vpn-empty-public-ip"
+(( firewalled >= THRESHOLD )) && reason="port-forward-stale"
+[[ -n "$reason" ]] || exit 0
+
+now=$(date +%s)
+last_bounce=$(read_num last_bounce)
+if (( now - last_bounce < COOLDOWN )); then
+  log "bounce wanted (reason=${reason}) but cooldown holds for $((COOLDOWN - (now - last_bounce))) s"
+  exit 0
+fi
+
+log "bouncing stack reason=${reason}"
+write_num last_bounce "$now"
+write_num vpn_empty 0
+write_num firewalled 0
+cd "$COMPOSE_DIR" && docker compose restart

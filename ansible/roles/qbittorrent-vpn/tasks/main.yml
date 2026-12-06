@@ -65,6 +65,11 @@
 #     docker exec qbittorrent curl -fsS \
 #       'http://localhost:8080/api/v2/torrents/info?filter=downloading'
 # An empty list means the restart is free.
+# port-sync's image, built before compose reads it (PET-975).
+- name: qbit — build the port-sync image
+  ansible.builtin.import_tasks: portsync-image.yml
+  tags: [qbit_portsync_image]
+
 - name: qbit — render the compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -74,6 +79,11 @@
     # missing variable fails here rather than after the live file is overwritten.
     validate: "docker compose --project-directory {{ qbit_dir }} -f %s config -q"
   register: qbit_compose_rendered
+
+# Watchdogs: opt-in, `--tags qbit_watchdog` (PET-975). They never restart the stack.
+- name: qbit — declare the watchdogs
+  ansible.builtin.import_tasks: watchdog.yml
+  tags: [never, qbit_watchdog]
 
 - name: qbit — stack is up
   community.docker.docker_compose_v2:
