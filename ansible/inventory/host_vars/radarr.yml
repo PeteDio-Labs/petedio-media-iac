@@ -7,15 +7,14 @@ media_timezone: "America/Chicago"
 media_health_port: 7878
 
 # Prefer H.264 for titles remote viewers watch. Opt-in: `--tags formats` (roles/servarr/tasks/formats.yml).
-# A score is a preference and raises no minimum, so an HEVC release still grabs when it is the only one.
-# The profile's upgradeAllowed stays as it is. Vault: Hosts/244-plex-remote.md, "Keep remote titles in H.264".
+# A POSITIVE score only. Radarr rejects a release whose total score is below the profile's
+# minFormatScore (0 here), so a negative score on HEVC would block it. HEVC stays at 0 and still
+# grabs when it is the only release. The profile's upgradeAllowed stays as it is.
+# Vault: Hosts/244-plex-remote.md, "Keep remote titles in H.264, not HEVC with EAC3".
 servarr_custom_formats:
   - name: "H.264 (remote-safe)"
-    regex: '(?i)\b(x\.?264|h\.?264|avc)\b'
-  - name: "HEVC (x265)"
-    regex: '(?i)\b(x\.?265|h\.?265|hevc)\b'
+    regex: '(?i)(?<![a-z0-9])(x\.?264|h\.?264)(?![0-9])'
 servarr_profile_scores:
   - profile: "HD-1080p"
     scores:
       "H.264 (remote-safe)": 100
-      "HEVC (x265)": -100

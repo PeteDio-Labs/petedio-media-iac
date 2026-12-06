@@ -10,8 +10,10 @@
 #   ansible-playbook playbooks/media-roles.yml --limit radarr --tags formats --check --diff
 #   ansible-playbook playbooks/media-roles.yml --limit radarr --tags formats
 #
-# ⚠ A SCORE IS A PREFERENCE, NOT A BLOCK. The role never raises a profile's minimum
-# format score, so a release in HEVC still grabs when it is the only one. The role also
+# ⚠ A SCORE IS A PREFERENCE ONLY WHILE IT IS NOT NEGATIVE. Radarr rejects a release whose
+# total custom-format score is below the profile's minFormatScore (0 by default), so a
+# negative score blocks the release. Declare positive scores only. The role fails when a
+# declared score is negative and the profile's minFormatScore is 0 or higher. The role also
 # leaves `upgradeAllowed` alone: with it false, Radarr does not replace an HEVC file
 # already in the library. Replacing one is a manual grab until Pedro decides to allow
 # upgrades.
@@ -105,4 +107,3 @@
     loop_var: servarr_qp_put
     label: "{{ servarr_qp_put.name }}"
   changed_when: true
-  no_log: true

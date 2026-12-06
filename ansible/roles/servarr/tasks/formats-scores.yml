@@ -19,6 +19,41 @@
   loop: "{{ servarr_profile_scores }}"
   when: item.profile not in (servarr_qp_live | map(attribute='name') | list)
 
+- name: Servarr — find scores that would block a release or cannot be set
+  ansible.builtin.set_fact:
+    servarr_score_blockers: >-
+      {%- set out = [] -%}
+      {%- for decl in servarr_profile_scores -%}
+      {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
+      {%- for fname, want in decl.scores.items() if want < 0 and prof.minFormatScore | default(0) >= 0 -%}
+      {{- out.append(decl.profile ~ ': ' ~ fname ~ ' ' ~ want ~ ' with minFormatScore ' ~ (prof.minFormatScore | default(0))) -}}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+    servarr_score_unscorable: >-
+      {%- set ids = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set out = [] -%}
+      {%- for decl in servarr_profile_scores -%}
+      {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
+      {%- set inprof = prof.formatItems | map(attribute='name') | list -%}
+      {%- for fname in decl.scores if fname in ids and fname not in inprof -%}
+      {{- out.append(decl.profile ~ ': ' ~ fname) -}}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+
+- name: Servarr — fail on a negative score that Radarr would treat as a block
+  ansible.builtin.fail:
+    msg: >-
+      A negative score rejects a release whose total is below the profile's minFormatScore, so
+      this declaration would block it: {{ servarr_score_blockers | to_json }}. Declare positive scores only.
+  when: servarr_score_blockers | length > 0
+
+- name: Servarr — fail on a score for a format the profile does not list
+  ansible.builtin.fail:
+    msg: "The format exists but the profile does not list it, so it cannot be scored: {{ servarr_score_unscorable | to_json }}"
+  when: servarr_score_unscorable | length > 0
+
 - name: Servarr — work out the profile score changes
   ansible.builtin.set_fact:
     servarr_qp_puts: >-

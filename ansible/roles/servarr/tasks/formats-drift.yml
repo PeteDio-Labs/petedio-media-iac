@@ -17,9 +17,9 @@
 - name: Servarr — work out which declared formats are missing
   ansible.builtin.set_fact:
     servarr_cf_posts: >-
-      {%- set have = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set have = servarr_cf_live | map(attribute='name') | map('lower') | list -%}
       {%- set out = [] -%}
-      {%- for f in servarr_custom_formats if f.name not in have -%}
+      {%- for f in servarr_custom_formats if f.name | lower not in have -%}
       {{- out.append({
             'name': f.name,
             'includeCustomFormatWhenRenaming': false,
@@ -34,9 +34,9 @@
       {%- endfor -%}
       {{ out }}
     servarr_cf_report: >-
-      {%- set have = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set have = servarr_cf_live | map(attribute='name') | map('lower') | list -%}
       {%- set out = [] -%}
-      {%- for f in servarr_custom_formats if f.name not in have -%}
+      {%- for f in servarr_custom_formats if f.name | lower not in have -%}
       {{- out.append('format ' ~ f.name ~ ': missing -> create') -}}
       {%- endfor -%}
       {{ out }}
