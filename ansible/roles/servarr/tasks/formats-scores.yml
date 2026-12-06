@@ -1,0 +1,59 @@
+# The score computation for tasks/formats.yml. Pure, like formats-drift.yml. It reads
+# `servarr_profile_scores` (declared), `servarr_cf_live` (GET /customformat, read after
+# any create) and `servarr_qp_live` (GET /qualityprofile).
+#
+# Declared entry: { profile, scores: { <format name>: <integer> } }.
+#
+# It sets:
+#   servarr_qp_puts      the live profile with the declared scores applied, one per drifting profile
+#   servarr_score_report one line per score that differs, or per format not created yet
+#
+# ⚠ A format that does not exist yet (a --check run before the create) is reported as
+# pending and writes nothing. The role touches `formatItems` and no other profile key.
+---
+- name: Servarr — fail when a declared profile does not exist
+  ansible.builtin.fail:
+    msg: >-
+      servarr_profile_scores names profile {{ item.profile }}, but the app holds
+      {{ servarr_qp_live | map(attribute='name') | list | to_json }}.
+  loop: "{{ servarr_profile_scores }}"
+  when: item.profile not in (servarr_qp_live | map(attribute='name') | list)
+
+- name: Servarr — work out the profile score changes
+  ansible.builtin.set_fact:
+    servarr_qp_puts: >-
+      {%- set out = [] -%}
+      {%- for decl in servarr_profile_scores -%}
+      {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
+      {%- set items = [] -%}
+      {%- set ns = namespace(changed=false) -%}
+      {%- for it in prof.formatItems -%}
+      {%- if it.name in decl.scores and it.score != decl.scores[it.name] -%}
+      {%- set ns.changed = true -%}
+      {{- items.append(it | combine({'score': decl.scores[it.name]})) -}}
+      {%- else -%}
+      {{- items.append(it) -}}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- if ns.changed -%}{{- out.append(prof | combine({'formatItems': items})) -}}{%- endif -%}
+      {%- endfor -%}
+      {{ out }}
+    servarr_score_report: >-
+      {%- set ids = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set out = [] -%}
+      {%- for decl in servarr_profile_scores -%}
+      {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
+      {%- for fname, want in decl.scores.items() -%}
+      {%- if fname not in ids -%}
+      {{- out.append('profile ' ~ decl.profile ~ ': ' ~ fname ~ ' pending, the format is not created yet') -}}
+      {%- else -%}
+      {%- set cur = (prof.formatItems | selectattr('name', 'equalto', fname) | map(attribute='score') | list) -%}
+      {%- if cur | length == 0 -%}
+      {{- out.append('profile ' ~ decl.profile ~ ': ' ~ fname ~ ' is not in the profile, so it cannot be scored') -}}
+      {%- elif cur[0] != want -%}
+      {{- out.append('profile ' ~ decl.profile ~ ': ' ~ fname ~ ' score ' ~ cur[0] ~ ' -> ' ~ want) -}}
+      {%- endif -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}

@@ -1,0 +1,42 @@
+# The missing-format computation for tasks/formats.yml, split out so the test suite
+# includes this exact file. It is pure: it reads `servarr_custom_formats` (declared) and
+# `servarr_cf_live` (GET /customformat) and sets facts. It touches no host.
+#
+# Declared entry: { name, regex }. It becomes one ReleaseTitleSpecification.
+#
+# It sets:
+#   servarr_cf_posts   one POST body per declared name the app does not hold
+#   servarr_cf_report  one line per missing format
+---
+- name: Servarr — fail on a declared format with no name or regex
+  ansible.builtin.fail:
+    msg: "servarr_custom_formats entry {{ item | to_json }} needs a name and a regex."
+  loop: "{{ servarr_custom_formats }}"
+  when: item.name | default('') | length == 0 or item.regex | default('') | length == 0
+
+- name: Servarr — work out which declared formats are missing
+  ansible.builtin.set_fact:
+    servarr_cf_posts: >-
+      {%- set have = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set out = [] -%}
+      {%- for f in servarr_custom_formats if f.name not in have -%}
+      {{- out.append({
+            'name': f.name,
+            'includeCustomFormatWhenRenaming': false,
+            'specifications': [{
+              'name': 'release title',
+              'implementation': 'ReleaseTitleSpecification',
+              'negate': false,
+              'required': true,
+              'fields': [{'name': 'value', 'value': f.regex}]
+            }]
+          }) -}}
+      {%- endfor -%}
+      {{ out }}
+    servarr_cf_report: >-
+      {%- set have = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set out = [] -%}
+      {%- for f in servarr_custom_formats if f.name not in have -%}
+      {{- out.append('format ' ~ f.name ~ ': missing -> create') -}}
+      {%- endfor -%}
+      {{ out }}

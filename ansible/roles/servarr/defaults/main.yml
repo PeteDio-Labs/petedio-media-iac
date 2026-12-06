@@ -49,3 +49,9 @@ servarr_indexer_seeders_field: "torrentBaseSettings.appMinimumSeeders"
 # run that passes `--tags naming` reaches it. sonarr sets it in
 # inventory/host_vars/sonarr.yml.
 servarr_naming: {}
+
+# Declared custom formats and profile scores. Empty everywhere but radarr. Opt-in like
+# servarr_naming: tasks/main.yml tags the include `never`, so only a run with `--tags formats`
+# reaches tasks/formats.yml.
+servarr_custom_formats: []
+servarr_profile_scores: []

@@ -5,3 +5,17 @@ media_timezone: "America/Chicago"
 
 # Lifecycle (stack-up / stack-down / stack-power)
 media_health_port: 7878
+
+# Prefer H.264 for titles remote viewers watch. Opt-in: `--tags formats` (roles/servarr/tasks/formats.yml).
+# A score is a preference and raises no minimum, so an HEVC release still grabs when it is the only one.
+# The profile's upgradeAllowed stays as it is. Vault: Hosts/244-plex-remote.md, "Keep remote titles in H.264".
+servarr_custom_formats:
+  - name: "H.264 (remote-safe)"
+    regex: '(?i)\b(x\.?264|h\.?264|avc)\b'
+  - name: "HEVC (x265)"
+    regex: '(?i)\b(x\.?265|h\.?265|hevc)\b'
+servarr_profile_scores:
+  - profile: "HD-1080p"
+    scores:
+      "H.264 (remote-safe)": 100
+      "HEVC (x265)": -100

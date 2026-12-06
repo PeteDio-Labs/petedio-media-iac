@@ -1,0 +1,109 @@
+# Regression test for roles/servarr/tasks/formats-drift.yml and formats-scores.yml, the
+# comparisons that decide what tasks/formats.yml creates and writes in Radarr.
+#
+#   cd ansible
+#   ansible-playbook tests/radarr-formats-drift.yml
+#
+# Runs on localhost and touches nothing. Expect one 'fatal' line per rescued case in the recap.
+- name: Radarr formats drift — constructed answers
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    declared:
+      - { name: "H.264 (remote-safe)", regex: '(?i)\bx\.?264\b' }
+      - { name: "HEVC (x265)", regex: '(?i)\bx\.?265\b' }
+    scores:
+      - profile: "HD-1080p"
+        scores: { "H.264 (remote-safe)": 100, "HEVC (x265)": -100 }
+    profile:
+      id: 4
+      name: "HD-1080p"
+      upgradeAllowed: false
+      minFormatScore: 0
+      formatItems:
+        - { format: 1, name: "H.264 (remote-safe)", score: 0 }
+        - { format: 2, name: "HEVC (x265)", score: 0 }
+  tasks:
+    - name: No formats exist — both are created with one release-title spec each
+      vars:
+        servarr_custom_formats: "{{ declared }}"
+        servarr_cf_live: []
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/formats-drift.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_cf_posts | length == 2
+              - servarr_cf_posts[0].specifications[0].implementation == "ReleaseTitleSpecification"
+              - servarr_cf_posts[0].specifications[0].fields[0].value == declared[0].regex
+              - servarr_cf_report | length == 2
+            fail_msg: "{{ servarr_cf_posts | to_json }}"
+
+    - name: One format exists — only the missing one is created
+      vars:
+        servarr_custom_formats: "{{ declared }}"
+        servarr_cf_live: [{ id: 1, name: "H.264 (remote-safe)" }]
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/formats-drift.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_cf_posts | length == 1
+              - servarr_cf_posts[0].name == "HEVC (x265)"
+
+    - name: Both exist at score 0 — the profile PUT carries the new scores and keeps every other key
+      vars:
+        servarr_profile_scores: "{{ scores }}"
+        servarr_cf_live: [{ id: 1, name: "H.264 (remote-safe)" }, { id: 2, name: "HEVC (x265)" }]
+        servarr_qp_live: ["{{ profile }}"]
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/formats-scores.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_qp_puts | length == 1
+              - servarr_qp_puts[0].formatItems[0].score == 100
+              - servarr_qp_puts[0].formatItems[1].score == -100
+              - servarr_qp_puts[0].upgradeAllowed is false
+              - servarr_qp_puts[0].minFormatScore == 0
+              - servarr_qp_puts[0].id == 4
+              - servarr_score_report | length == 2
+            fail_msg: "{{ [servarr_qp_puts, servarr_score_report] | to_json }}"
+
+    - name: Scores already match — no PUT and no report
+      vars:
+        servarr_profile_scores: "{{ scores }}"
+        servarr_cf_live: [{ id: 1, name: "H.264 (remote-safe)" }, { id: 2, name: "HEVC (x265)" }]
+        servarr_qp_live:
+          - "{{ profile | combine({'formatItems': [{'format': 1, 'name': 'H.264 (remote-safe)', 'score': 100}, {'format': 2, 'name': 'HEVC (x265)', 'score': -100}]}) }}"
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/formats-scores.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_qp_puts | length == 0
+              - servarr_score_report | length == 0
+
+    - name: A --check run before the create — scores are reported pending and nothing is written
+      vars:
+        servarr_profile_scores: "{{ scores }}"
+        servarr_cf_live: []
+        servarr_qp_live: ["{{ profile | combine({'formatItems': []}) }}"]
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/formats-scores.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_qp_puts | length == 0
+              - servarr_score_report | length == 2
+              - servarr_score_report[0] is search('pending')
+
+    - name: A profile that does not exist fails loudly
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/formats-scores.yml
+          vars:
+            servarr_profile_scores: [{ profile: "Nope", scores: {} }]
+            servarr_cf_live: []
+            servarr_qp_live: ["{{ profile }}"]
+        - ansible.builtin.fail:
+            msg: the missing profile did not fail
+      rescue:
+        - ansible.builtin.assert:
+            that: (ansible_failed_result | to_json) is search('Nope')
