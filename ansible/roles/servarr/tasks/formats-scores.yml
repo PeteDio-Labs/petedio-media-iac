@@ -19,11 +19,24 @@
   loop: "{{ servarr_profile_scores }}"
   when: item.profile not in (servarr_qp_live | map(attribute='name') | list)
 
+# Radarr holds one format per name regardless of case, and formats-drift.yml matches names
+# the same way, so scoring does too: every comparison below uses the lower-cased name.
+- name: Servarr — normalise the declared scores to lower-cased format names
+  ansible.builtin.set_fact:
+    servarr_scores_l: >-
+      {%- set out = [] -%}
+      {%- for decl in servarr_profile_scores -%}
+      {%- set d = {} -%}
+      {%- for k, v in decl.scores.items() -%}{%- set _ = d.update({k | lower: v}) -%}{%- endfor -%}
+      {{- out.append({'profile': decl.profile, 'scores': d}) -}}
+      {%- endfor -%}
+      {{ out }}
+
 - name: Servarr — find scores that would block a release or cannot be set
   ansible.builtin.set_fact:
     servarr_score_blockers: >-
       {%- set out = [] -%}
-      {%- for decl in servarr_profile_scores -%}
+      {%- for decl in servarr_scores_l -%}
       {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
       {%- for fname, want in decl.scores.items() if want < 0 and prof.minFormatScore | default(0) >= 0 -%}
       {{- out.append(decl.profile ~ ': ' ~ fname ~ ' ' ~ want ~ ' with minFormatScore ' ~ (prof.minFormatScore | default(0))) -}}
@@ -31,11 +44,11 @@
       {%- endfor -%}
       {{ out }}
     servarr_score_unscorable: >-
-      {%- set ids = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set ids = servarr_cf_live | map(attribute='name') | map('lower') | list -%}
       {%- set out = [] -%}
-      {%- for decl in servarr_profile_scores -%}
+      {%- for decl in servarr_scores_l -%}
       {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
-      {%- set inprof = prof.formatItems | map(attribute='name') | list -%}
+      {%- set inprof = prof.formatItems | map(attribute='name') | map('lower') | list -%}
       {%- for fname in decl.scores if fname in ids and fname not in inprof -%}
       {{- out.append(decl.profile ~ ': ' ~ fname) -}}
       {%- endfor -%}
@@ -58,14 +71,14 @@
   ansible.builtin.set_fact:
     servarr_qp_puts: >-
       {%- set out = [] -%}
-      {%- for decl in servarr_profile_scores -%}
+      {%- for decl in servarr_scores_l -%}
       {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
       {%- set items = [] -%}
       {%- set ns = namespace(changed=false) -%}
       {%- for it in prof.formatItems -%}
-      {%- if it.name in decl.scores and it.score != decl.scores[it.name] -%}
+      {%- if it.name | lower in decl.scores and it.score != decl.scores[it.name | lower] -%}
       {%- set ns.changed = true -%}
-      {{- items.append(it | combine({'score': decl.scores[it.name]})) -}}
+      {{- items.append(it | combine({'score': decl.scores[it.name | lower]})) -}}
       {%- else -%}
       {{- items.append(it) -}}
       {%- endif -%}
@@ -74,15 +87,16 @@
       {%- endfor -%}
       {{ out }}
     servarr_score_report: >-
-      {%- set ids = servarr_cf_live | map(attribute='name') | list -%}
+      {%- set ids = servarr_cf_live | map(attribute='name') | map('lower') | list -%}
       {%- set out = [] -%}
-      {%- for decl in servarr_profile_scores -%}
+      {%- for decl in servarr_scores_l -%}
       {%- set prof = (servarr_qp_live | selectattr('name', 'equalto', decl.profile) | list | first) -%}
       {%- for fname, want in decl.scores.items() -%}
       {%- if fname not in ids -%}
       {{- out.append('profile ' ~ decl.profile ~ ': ' ~ fname ~ ' pending, the format is not created yet') -}}
       {%- else -%}
-      {%- set cur = (prof.formatItems | selectattr('name', 'equalto', fname) | map(attribute='score') | list) -%}
+      {%- set cur = [] -%}
+      {%- for it in prof.formatItems if it.name | lower == fname -%}{{- cur.append(it.score) -}}{%- endfor -%}
       {%- if cur | length == 0 -%}
       {{- out.append('profile ' ~ decl.profile ~ ': ' ~ fname ~ ' is not in the profile, so it cannot be scored') -}}
       {%- elif cur[0] != want -%}

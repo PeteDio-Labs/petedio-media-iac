@@ -64,6 +64,22 @@
               - servarr_score_report | length == 1
             fail_msg: "{{ [servarr_qp_puts, servarr_score_report] | to_json }}"
 
+    - name: A differently cased live format name is scored too
+      vars:
+        servarr_profile_scores: "{{ scores }}"
+        servarr_cf_live: [{ id: 1, name: "h.264 (REMOTE-safe)" }]
+        servarr_qp_live:
+          - "{{ profile | combine({'formatItems': [{'format': 1, 'name': 'h.264 (REMOTE-safe)', 'score': 0}]}) }}"
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/formats-scores.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_qp_puts | length == 1
+              - servarr_qp_puts[0].formatItems[0].score == 100
+              - servarr_score_report | length == 1
+              - servarr_score_report[0] is search('0 -> 100')
+            fail_msg: "{{ [servarr_qp_puts, servarr_score_report] | to_json }}"
+
     - name: The score already matches — no PUT and no report
       vars:
         servarr_profile_scores: "{{ scores }}"

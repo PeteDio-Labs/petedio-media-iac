@@ -55,6 +55,7 @@
     loop_var: servarr_cf_post
     label: "{{ servarr_cf_post.name }}"
   changed_when: true
+  no_log: true
 
 - name: "{{ servarr_app }} — read the custom formats again"
   ansible.builtin.uri:
@@ -107,3 +108,4 @@
     loop_var: servarr_qp_put
     label: "{{ servarr_qp_put.name }}"
   changed_when: true
+  no_log: true
