@@ -38,6 +38,11 @@ plex_remote_net_bridge_address: 10.244.0.1/24
 plex_remote_net_guest_subnet: 10.244.0.0/24
 plex_remote_net_guest_ip: 10.244.0.244
 
+# The one port the guest may reach on pve03's bridge address: the log relay (PET-982). Alloy on pve03
+# listens there on the bridge address only, and forwards to Loki. Keep it equal to alloy_journal_relay_port
+# in petedio-iac.
+plex_remote_net_log_port: 3500
+
 # The uplink and its subnet. The subnet route is in the table so the gateway
 # resolves; the forward filter still drops new connections into it.
 plex_remote_net_wan_if: wlo1

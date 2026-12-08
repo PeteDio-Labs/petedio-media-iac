@@ -55,12 +55,16 @@ table inet plex_remote {
                 counter drop
         }
 
-        # The guest may answer pve03 (Ansible reaches it through pve03) and nothing
-        # else on the host.
+        # The guest may answer pve03 (Ansible reaches it through pve03), push logs to the relay port,
+        # and reach nothing else on the host.
         chain input {
                 type filter hook input priority filter; policy accept;
                 iifname "{{ plex_remote_net_bridge }}" ct state established,related accept
                 iifname "{{ plex_remote_net_bridge }}" icmp type echo-request accept
+                # Log relay (PET-982): the guest may open one TCP port on pve03's own bridge address, so its
+                # Alloy can push logs to the relay there. This is the input chain, not forward: the guest still
+                # has no route to the lab. One source, one destination, one port.
+                iifname "{{ plex_remote_net_bridge }}" ip saddr {{ plex_remote_net_guest_ip }} ip daddr {{ plex_remote_net_bridge_address | regex_replace('/.*$', '') }} tcp dport {{ plex_remote_net_log_port }} ct state new accept
                 iifname "{{ plex_remote_net_bridge }}" counter drop
         }
 }
