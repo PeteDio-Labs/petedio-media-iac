@@ -180,6 +180,36 @@ plan = {"prior_state": {"values": {"root_module": {"resources": [{}, {}]}}},
 with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
     json.dump(plan, f)
 r = run(sys.executable, S, f.name)
+def destroy_gate_case():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("g", os.path.join(HERE, "tf-plan-gh.py"))
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    head = "abcdef1234567"
+    posted, out = [], []
+    def run(plan, body):
+        posted.clear()
+        def api(m, p, b=None):
+            if m == "POST":
+                posted.append(b["state"]); return {}
+            if p.startswith("pulls/"):
+                return {"body": body}
+            return [{"user": {"login": "github-actions[bot]"}, "body": g.MARK + "\n" + plan}]
+        g.api = api
+        rc = g.destroy_gate(1, head)
+        return rc, list(posted)
+    foot = "_Plan of the merge of this pull request (head `abcdef1`), with `-lock=false`._"
+    rem = "### ⚠ This plan removes 1 resource(s)\n" + foot
+    refused = "### Terraform plan not run\n... (head `abcdef1`)"
+    out.append(run(rem, "") == (1, ["failure"]))
+    out.append(run(rem, "Destroy-ok: replacing the dead node") == (0, ["success"]))
+    out.append(run("**1 to add.**\n" + foot, "") == (0, ["success"]))
+    out.append(run(refused, "Touch-ok: x") == (0, []))
+    out.append(run(rem.replace("abcdef1", "0000000"), "") == (0, []))
+    return all(out)
+
+
+results.append(check("a plan that removes resources needs a Destroy-ok line", destroy_gate_case(), True))
 results.append(check("destroy is flagged", "removes 1" in r.stdout and r.returncode == 0, True))
 plan["prior_state"] = {}
 with open(f.name, "w") as g:
