@@ -42,6 +42,9 @@ plex_remote_net_guest_ip: 10.244.0.244
 # listens there on the bridge address only, and forwards to Loki. Keep it equal to alloy_journal_relay_port
 # in petedio-iac.
 plex_remote_net_log_port: 3500
+# What the guest may send through it: about 2.7 GB a day at most. Plex's own warnings and errors are a few KB/s.
+plex_remote_net_log_kbytes_per_sec: 32
+plex_remote_net_log_burst_kbytes: 512
 
 # The uplink and its subnet. The subnet route is in the table so the gateway
 # resolves; the forward filter still drops new connections into it.

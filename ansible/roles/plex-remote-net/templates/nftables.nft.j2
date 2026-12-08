@@ -59,6 +59,9 @@ table inet plex_remote {
         # and reach nothing else on the host.
         chain input {
                 type filter hook input priority filter; policy accept;
+                # The relay is the only open door, so cap what can come through it. Bytes over the rate are dropped
+                # here, on pve03, before the established-connection accept (the flood is an established connection), outside the guest's reach; TCP slows the sender down.
+                iifname "{{ plex_remote_net_bridge }}" ip saddr {{ plex_remote_net_guest_ip }} ip daddr {{ plex_remote_net_bridge_address | regex_replace('/.*$', '') }} tcp dport {{ plex_remote_net_log_port }} limit rate over {{ plex_remote_net_log_kbytes_per_sec }} kbytes/second burst {{ plex_remote_net_log_burst_kbytes }} kbytes counter drop
                 iifname "{{ plex_remote_net_bridge }}" ct state established,related accept
                 iifname "{{ plex_remote_net_bridge }}" icmp type echo-request accept
                 # Log relay (PET-982): the guest may open one TCP port on pve03's own bridge address, so its
