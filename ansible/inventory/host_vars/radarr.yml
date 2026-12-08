@@ -37,3 +37,16 @@ servarr_custom_formats:
 servarr_profile_scores:
   "H.264": 100
   "AAC or AC3 audio": 50
+
+# Naming (PET-976). Apply with
+# `ansible-playbook playbooks/media-roles.yml --limit radarr --tags naming`; add `--check --diff` first.
+#
+# Why: the live folder format was "{Movie Title} ({Release Year})" with renameMovies off. Two films
+# that share a title and year then collide on one folder name, and Plex merged Fear Street: Part One
+# - 1994 and Part Two - 1978 into one entry. The TMDB id in the folder name is a hard match for Plex,
+# so each film keeps its own entry. Runner and The Runner (2026) are the next likely pair.
+#
+# It applies to movies added or renamed after the apply. It does not move a folder that exists: to
+# rename one, edit the movie in Radarr with "move files" on, or use Mass Editor, then let Plex rescan.
+servarr_naming:
+  movieFolderFormat: "{Movie Title} ({Release Year}) {tmdb-{TmdbId}}"
