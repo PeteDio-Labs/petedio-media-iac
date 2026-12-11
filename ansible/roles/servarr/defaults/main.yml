@@ -49,3 +49,20 @@ servarr_indexer_seeders_field: "torrentBaseSettings.appMinimumSeeders"
 # run that passes `--tags naming` reaches it. sonarr sets it in
 # inventory/host_vars/sonarr.yml.
 servarr_naming: {}
+
+# Declared Radarr custom formats and profile scores (the H.264 preference). Empty
+# means "manage none", so sonarr and prowlarr never include tasks/scoring.yml.
+# radarr sets all three in inventory/host_vars/radarr.yml, which says why each value
+# is what it is.
+#
+# servarr_custom_formats is keyed by format name. Each entry takes `specs`, a list of
+# {name, value, implementation, negate, required}. `value` is a regex Radarr matches
+# against the release title. `implementation` defaults to ReleaseTitleSpecification.
+# servarr_profile_scores maps a format name to its score in the profile named by
+# servarr_profile_name. The role writes only what differs and never touches
+# `upgradeAllowed`, the cutoff or `minFormatScore`.
+#
+# Opt-in like servarr_naming: only a run that passes `--tags scoring` reaches it.
+servarr_custom_formats: {}
+servarr_profile_name: ""
+servarr_profile_scores: {}

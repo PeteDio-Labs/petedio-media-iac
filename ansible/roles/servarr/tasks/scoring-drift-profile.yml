@@ -1,0 +1,58 @@
+# The profile score drift computation for tasks/scoring.yml. Pure, like
+# scoring-drift-formats.yml.
+#
+# Reads:
+#   servarr_profile_scores  declared scores, keyed by format name
+#   servarr_profile_live    the object GET /qualityprofile/<id> returns
+#   servarr_cf_pending      names of formats this run creates, so a score for one
+#                           that has no profile row yet is not an error
+#   servarr_custom_formats  declared formats, keyed by name
+#
+# Sets:
+#   servarr_score_drift     one line per format whose profile score differs
+#   servarr_profile_put     the live profile with the declared scores applied, or
+#                           {} when nothing differs
+---
+- name: Servarr scoring — compute profile score drift
+  ansible.builtin.set_fact:
+    servarr_score_drift: "{{ _sc.drift | from_json }}"
+    servarr_profile_put: "{{ _sc.put | from_json }}"
+  vars:
+    _sc:
+      drift: |-
+        {%- set out = [] -%}
+        {%- for name, score in servarr_profile_scores.items() -%}
+        {%- set item = servarr_profile_live.formatItems | selectattr('name', 'equalto', name) | list -%}
+        {%- if item | length == 0 -%}
+        {%- if name in servarr_cf_pending -%}
+        {{- out.append(name ~ ': pending creation -> ' ~ score) -}}
+        {%- endif -%}
+        {%- elif item[0].score != score -%}
+        {{- out.append(name ~ ': ' ~ item[0].score ~ ' -> ' ~ score) -}}
+        {%- endif -%}
+        {%- endfor -%}
+        {{ out | to_json }}
+      put: |-
+        {%- set items = [] -%}
+        {%- set changed = [] -%}
+        {%- for it in servarr_profile_live.formatItems -%}
+        {%- if it.name in servarr_profile_scores and it.score != servarr_profile_scores[it.name] -%}
+        {{- changed.append(it.name) -}}
+        {{- items.append(it | combine({'score': servarr_profile_scores[it.name]})) -}}
+        {%- else -%}
+        {{- items.append(it) -}}
+        {%- endif -%}
+        {%- endfor -%}
+        {{ (servarr_profile_live | combine({'formatItems': items}) if changed | length > 0 else {}) | to_json }}
+
+- name: Servarr scoring — fail when a declared score names a format that does not exist
+  ansible.builtin.fail:
+    msg: >-
+      servarr_profile_scores names {{ item }}, which is neither a live custom
+      format nor one this run creates. Fix the spelling or declare it in
+      servarr_custom_formats.
+  loop: >-
+    {{ servarr_profile_scores.keys()
+       | reject('in', servarr_profile_live.formatItems | map(attribute='name') | list)
+       | reject('in', servarr_custom_formats.keys() | list)
+       | list }}

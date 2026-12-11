@@ -1,0 +1,122 @@
+# Regression test for roles/servarr/tasks/scoring-drift-formats.yml and
+# scoring-drift-profile.yml, the comparisons that decide what tasks/scoring.yml
+# writes to Radarr's custom formats and quality profile.
+#
+#   cd ansible
+#   ansible-playbook tests/radarr-scoring-drift.yml
+#
+# Runs on localhost and touches nothing. It feeds the drift files recorded
+# GET /api/v3/customformat and /qualityprofile/4 answers and asserts what drifts
+# and what the writes carry. Expect one 'fatal' line and rescued=1 in the recap: the
+# unknown-format case, caught so the test can assert on its message.
+- name: Radarr scoring drift — recorded answers
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    cf_fixture: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/fixtures/radarr-customformats.json') | from_json }}"
+    profile_fixture: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/fixtures/radarr-qualityprofile.json') | from_json }}"
+    declared_formats:
+      "H.264":
+        specs:
+          - name: "H.264 in the title"
+            value: '(?<![a-z0-9])(x264|h[. ]?264|avc)(?![a-z0-9])'
+      "AAC or AC3 audio":
+        specs:
+          - name: "AAC, AC3 or DD5.1 in the title"
+            value: '(?<![a-z0-9-])(aac[\d.]*|ac-?3|dd[257]\.?[01])(?![a-z0-9])'
+  tasks:
+    - name: One format matches and one is missing — only the missing one is created
+      vars:
+        servarr_cf_live: "{{ cf_fixture }}"
+        servarr_custom_formats: "{{ declared_formats }}"
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/scoring-drift-formats.yml
+        - ansible.builtin.assert:
+            that:
+              - "servarr_cf_drift == ['AAC or AC3 audio: missing -> create']"
+              - servarr_cf_writes | length == 1
+              - servarr_cf_writes[0].live_id == 0
+              - servarr_cf_writes[0].body.specifications[0].fields[0].name == 'value'
+            fail_msg: "drift={{ servarr_cf_drift }} writes={{ servarr_cf_writes }}"
+
+    - name: A changed regex is an update that keeps the live id
+      vars:
+        servarr_cf_live: "{{ cf_fixture }}"
+        servarr_custom_formats:
+          "H.264":
+            specs:
+              - name: "H.264 in the title"
+                value: 'x264'
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/scoring-drift-formats.yml
+        - ansible.builtin.assert:
+            that:
+              - "servarr_cf_drift == ['H.264: specifications differ -> update']"
+              - servarr_cf_writes | length == 1
+              - servarr_cf_writes[0].live_id == 2
+            fail_msg: "drift={{ servarr_cf_drift }} writes={{ servarr_cf_writes }}"
+
+    - name: Live matches the declaration — no format drift and no writes
+      vars:
+        servarr_cf_live: "{{ cf_fixture }}"
+        servarr_custom_formats: "{{ {'H.264': declared_formats['H.264']} }}"
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/scoring-drift-formats.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_cf_drift | length == 0
+              - servarr_cf_writes | length == 0
+            fail_msg: "drift={{ servarr_cf_drift }} writes={{ servarr_cf_writes }}"
+
+    - name: Scores differ — the PUT changes only the declared score and keeps the rest
+      vars:
+        servarr_profile_live: "{{ profile_fixture }}"
+        servarr_custom_formats: "{{ declared_formats }}"
+        servarr_cf_pending: ['AAC or AC3 audio']
+        servarr_profile_scores:
+          "H.264": 100
+          "AAC or AC3 audio": 50
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/scoring-drift-profile.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_score_drift | length == 2
+              - servarr_profile_put.upgradeAllowed is false
+              - servarr_profile_put.minFormatScore == 0
+              - (servarr_profile_put.formatItems | selectattr('name', 'equalto', 'H.264') | first).score == 100
+              - (servarr_profile_put.formatItems | selectattr('name', 'equalto', 'Old unrelated') | first).score == 0
+              - servarr_profile_put.formatItems | length == 2
+            fail_msg: "drift={{ servarr_score_drift }} put={{ servarr_profile_put }}"
+
+    - name: Scores already match — no drift and no PUT
+      vars:
+        servarr_profile_live: "{{ profile_fixture }}"
+        servarr_custom_formats: "{{ declared_formats }}"
+        servarr_cf_pending: []
+        servarr_profile_scores:
+          "H.264": 0
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/scoring-drift-profile.yml
+        - ansible.builtin.assert:
+            that:
+              - servarr_score_drift | length == 0
+              - servarr_profile_put | length == 0
+            fail_msg: "drift={{ servarr_score_drift }} put={{ servarr_profile_put }}"
+
+    - name: A score for a format that exists nowhere fails instead of being skipped
+      vars:
+        servarr_profile_live: "{{ profile_fixture }}"
+        servarr_custom_formats: "{{ declared_formats }}"
+        servarr_cf_pending: []
+        servarr_profile_scores:
+          "H264 typo": 10
+      block:
+        - ansible.builtin.include_tasks: ../roles/servarr/tasks/scoring-drift-profile.yml
+        - ansible.builtin.fail:
+            msg: the unknown format was accepted
+      rescue:
+        - ansible.builtin.assert:
+            that: "'neither a live custom' in (ansible_failed_result | to_json)"
+            fail_msg: "the failure did not name the unknown format: {{ ansible_failed_result | to_json }}"
