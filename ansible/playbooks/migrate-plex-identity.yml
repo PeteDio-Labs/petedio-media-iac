@@ -298,7 +298,7 @@
       when: not ansible_check_mode
 
     # 236's GPU is an HD 530 at a PCI address 244 does not have. Without the key,
-    # Plex picks the render node it finds, which is renderD129, the only one 244
+    # Plex picks the render node it finds, which is renderD128, the only one 244
     # is given. diff is off because a diff would print the whole file.
     - name: Drop 236's hardware transcoder pin
       ansible.builtin.replace:
