@@ -291,12 +291,12 @@ module "plex_remote" {
   # on pve03, and configure-lxc-features.yml sets nesting:
   #
   #   mp0:      /mnt/media -> /mnt/media, read-only, shared=1
-  #   dev0:     /dev/dri/renderD129, gid=44, mode=0660
+  #   dev0:     /dev/dri/renderD128, gid=44, mode=0660
   #   features: nesting=1
   #
-  # ⚠ renderD129, NOT renderD128. On pve03 renderD128 is the RTX 3050
-  # (pci-0000:01:00.0, nouveau, no hardware encode). The Iris Xe is
-  # pci-0000:00:02.0, which /dev/dri/by-path maps to renderD129.
+  # renderD128 is the Iris Xe, pci-0000:00:02.0. pve03 blacklists nouveau since
+  # PET-1067, so the RTX 3050 (pci-0000:01:00.0) no longer takes renderD128, and
+  # the Iris Xe moved from renderD129. The passthrough play checks the by-path link.
 }
 
 # sonarr 104/.15 on pve03 — `local` 4G, vmbr0

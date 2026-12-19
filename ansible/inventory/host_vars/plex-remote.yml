@@ -13,10 +13,10 @@ plex_port: 32400
 plex_prefs_path: >-
   /var/lib/plexmediaserver/Library/Application Support/Plex Media Server/Preferences.xml
 
-# ⚠ renderD129 on pve03. renderD128 is the RTX 3050, on nouveau, which has no
-# usable hardware encode. the passthrough play in petedio-iac proves the PCI path before it
-# passes the node in.
-plex_bootstrap_render_node: /dev/dri/renderD129
+# renderD128 on pve03 is the Iris Xe (pci-0000:00:02.0). It was renderD129 until PET-1067
+# blacklisted nouveau, which had held renderD128 for the RTX 3050. The passthrough play in
+# petedio-iac proves the PCI path before it passes the node in.
+plex_bootstrap_render_node: /dev/dri/renderD128
 
 # Install Plex and leave it stopped. The package's first start mints a fresh
 # identity, and this server must start only with 236's, after the migration.
