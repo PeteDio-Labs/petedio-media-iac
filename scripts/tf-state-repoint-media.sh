@@ -61,8 +61,13 @@ fi
 # with "No valid credential sources found" plus an EC2 IMDS error, which reads
 # as an AWS problem and is not.
 if [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
-  ROOT_TOKEN="$(security find-generic-password -s vault-root-token -a vault-223 -w 2>/dev/null)" || {
-    echo "no Vault root token in the Keychain (vault-root-token / vault-223)" >&2; exit 1; }
+  ROOT_TOKEN="${VAULT_TOKEN:-}"
+  if [ -z "$ROOT_TOKEN" ]; then
+    [ "${VAULT_ALLOW_KEYCHAIN_ROOT:-}" = 1 ] || {
+      echo "PET-1060: scripts no longer read the saved root token from the Keychain by default. Set VAULT_TOKEN to a tagged token from the iac repo scripts/mint-root-change-token.sh, or set VAULT_ALLOW_KEYCHAIN_ROOT=1 for this run." >&2; exit 1; }
+    ROOT_TOKEN="$(security find-generic-password -s vault-root-token -a vault-223 -w 2>/dev/null)" || {
+      echo "no Vault root token in the Keychain (vault-root-token / vault-223)" >&2; exit 1; }
+  fi
   vget() {
     curl -sk -m 10 -H "X-Vault-Token: $ROOT_TOKEN" \
       "https://192.168.50.223:8200/v1/kv/data/iac/$1" 2>/dev/null \
