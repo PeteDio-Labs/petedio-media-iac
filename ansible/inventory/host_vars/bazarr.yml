@@ -2,7 +2,7 @@
 ---
 # Matches sonarr and radarr, the apps whose libraries it reads, so timestamps in the
 # three logs line up. See roles/media-base/defaults/main.yml for why this is per host.
-media_timezone: "America/Chicago"
+media_timezone: "Etc/UTC"
 
 # Lifecycle (stack-up / stack-down / stack-power)
 media_health_port: 6767
