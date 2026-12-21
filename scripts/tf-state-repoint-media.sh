@@ -71,7 +71,8 @@ if [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
   # Verify Vault's certificate with the lab CA: -k would send the token to anyone who answers.
   # The token goes to curl on stdin as a config line, never in its argument list, where `ps`
   # shows it to every user on the machine. -f turns an HTTP error into a failure.
-  VAULT_CA="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/environments/media/vault-ca.crt"
+  # This script already changed into environments/media above, where the CA sits.
+  VAULT_CA="$PWD/vault-ca.crt"
   [ -s "$VAULT_CA" ] || { echo "missing the lab CA at $VAULT_CA" >&2; exit 1; }
   vget() {
     printf 'header = "X-Vault-Token: %s"\n' "$ROOT_TOKEN" \
