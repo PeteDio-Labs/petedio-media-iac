@@ -5,7 +5,8 @@
 # workflow refuses (it says so) and for a plan before you push. It never applies.
 #
 # Credentials resolve the way tf-state-repoint-media.sh resolves them: the Vault
-# root token comes from the Keychain (vault-root-token / vault-223), and the
+# token comes from $VAULT_TOKEN, else from the Keychain (vault-root-token / vault-223)
+# when VAULT_ALLOW_KEYCHAIN_ROOT=1 (PET-1060), and the
 # MinIO, Proxmox and LXC key values come from kv/iac/*. They live only in this
 # process's environment and are never printed.
 #
@@ -19,8 +20,13 @@ OUT="${OUT:-/tmp/media-plan.txt}"
 
 if [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
   [ -r "$HERE/../environments/media/vault-ca.crt" ] || { echo "missing environments/media/vault-ca.crt" >&2; exit 1; }
-  ROOT_TOKEN="$(security find-generic-password -s vault-root-token -a vault-223 -w 2>/dev/null)" || {
-    echo "no Vault root token in the Keychain (vault-root-token / vault-223)" >&2; exit 1; }
+  ROOT_TOKEN="${VAULT_TOKEN:-}"
+  if [ -z "$ROOT_TOKEN" ]; then
+    [ "${VAULT_ALLOW_KEYCHAIN_ROOT:-}" = 1 ] || {
+      echo "PET-1060: scripts no longer read the saved root token from the Keychain by default. Set VAULT_TOKEN to a tagged token from the iac repo scripts/mint-root-change-token.sh, or set VAULT_ALLOW_KEYCHAIN_ROOT=1 for this run." >&2; exit 1; }
+    ROOT_TOKEN="$(security find-generic-password -s vault-root-token -a vault-223 -w 2>/dev/null)" || {
+      echo "no Vault root token in the Keychain (vault-root-token / vault-223)" >&2; exit 1; }
+  fi
   # The token goes to curl on stdin as a config line, never in its argument list, where
   # `ps` shows it to every user on the machine. printf is a shell builtin, so the token
   # is not in printf's argv either. -f turns an HTTP error into a failure, and the empty
