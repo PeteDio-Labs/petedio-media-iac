@@ -68,9 +68,15 @@ if [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
     ROOT_TOKEN="$(security find-generic-password -s vault-root-token -a vault-223 -w 2>/dev/null)" || {
       echo "no Vault root token in the Keychain (vault-root-token / vault-223)" >&2; exit 1; }
   fi
+  # Verify Vault's certificate with the lab CA: -k would send the token to anyone who answers.
+  # The token goes to curl on stdin as a config line, never in its argument list, where `ps`
+  # shows it to every user on the machine. -f turns an HTTP error into a failure.
+  VAULT_CA="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/environments/media/vault-ca.crt"
+  [ -s "$VAULT_CA" ] || { echo "missing the lab CA at $VAULT_CA" >&2; exit 1; }
   vget() {
-    curl -sk -m 10 -H "X-Vault-Token: $ROOT_TOKEN" \
-      "https://192.168.50.223:8200/v1/kv/data/iac/$1" 2>/dev/null \
+    printf 'header = "X-Vault-Token: %s"\n' "$ROOT_TOKEN" \
+      | curl -sf -m 10 --cacert "$VAULT_CA" -K - \
+          "https://192.168.50.223:8200/v1/kv/data/iac/$1" 2>/dev/null \
       | python3 -c "import sys,json;print((json.load(sys.stdin).get('data',{}).get('data') or {}).get('$2',''))"
   }
   export AWS_ACCESS_KEY_ID="$(vget minio access_key)"
