@@ -20,7 +20,7 @@ plex_migrate_dest_aside: Plex Media Server.fresh-install
 plex_migrate_dest_rolled_back: Plex Media Server.rolled-back
 
 # Written into 244's data directory once the copy is proven and started.
-plex_migrate_marker: .migrated-from-plex-home
+plex_migrate_marker: .migrated-from-plex-gpu  # the file name on 244 predates the PET-1020 rename; keep it
 
 # Left behind: caches, logs and downloads that Plex rebuilds or fetches again.
 # Codecs and Drivers are fetched for the GPU and version they run on, and 244's

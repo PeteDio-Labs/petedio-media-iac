@@ -34,6 +34,13 @@ locals {
   } : {}
 }
 
+# PET-1020: the pool key follows the guest rename, so the membership moves instead of being
+# destroyed and added again.
+moved {
+  from = proxmox_pool_membership.media["plex_gpu"]
+  to   = proxmox_pool_membership.media["plex_home"]
+}
+
 resource "proxmox_pool_membership" "media" {
   for_each = local.media_pool_members
 
