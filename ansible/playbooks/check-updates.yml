@@ -11,7 +11,7 @@
 #   ansible-playbook -i inventory/hosts.yml playbooks/check-updates.yml
 #
 # Limit to one service the usual way:
-#   ... playbooks/check-updates.yml --limit plex-gpu
+#   ... playbooks/check-updates.yml --limit plex-home
 ---
 - name: Media stack — check for updates
   hosts: localhost

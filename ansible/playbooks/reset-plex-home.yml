@@ -1,5 +1,5 @@
 ---
-# Start plex-gpu 236 again as a NEW, home-only server (MED-11), after
+# Start plex-home 236 again as a NEW, home-only server (MED-11), after
 # migrate-plex-identity.yml moved its old identity to 244.
 #
 # Run it only after pve03 has taken over 192.168.86.236: the cutover PR moved 236
@@ -18,10 +18,10 @@
 # Pedro claims it next with scripts/plex-claim-236.sh, and
 # configure-plex-settings.yml then converges it.
 #
-#   ansible-playbook -i inventory/hosts.yml playbooks/reset-plex-gpu.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/reset-plex-home.yml \
 #     -e plex_migrate_confirm=yes </dev/null 2>&1 | cat
 
-- name: Reset plex-gpu — read the moved identity on 244
+- name: Reset plex-home — read the moved identity on 244
   hosts: plex-remote
   become: true
   any_errors_fatal: true
@@ -40,8 +40,8 @@
           {{ plex_reset_marker.content | b64decode
              | regex_findall('sha256: ([0-9a-f]{64})') | first }}
 
-- name: Reset plex-gpu — start 236 clean
-  hosts: plex-gpu
+- name: Reset plex-home — start 236 clean
+  hosts: plex-home
   become: true
   any_errors_fatal: true
   gather_facts: false
@@ -162,5 +162,5 @@
       ansible.builtin.debug:
         msg: >-
           {{ 'Claimed.' if plex_reset_new_identity.content is search('claimed="1"')
-             else 'Unclaimed. Pedro claims it with scripts/plex-claim-236.sh, then run configure-plex-settings.yml --limit plex-gpu.' }}
+             else 'Unclaimed. Pedro claims it with scripts/plex-claim-236.sh, then run configure-plex-settings.yml --limit plex-home.' }}
       when: not ansible_check_mode

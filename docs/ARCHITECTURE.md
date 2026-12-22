@@ -47,7 +47,7 @@ flowchart TB
         subgraph dl["media LXCs on pve02"]
             direction TB
             QBIT["qbittorrent-vpn · 110 · .21<br/>Gluetun/Proton · compose templated"]
-            PLEXGPU["plex-gpu · 236 · .236<br/>Quick Sync · tailnet 100.97.96.88<br/>the ONLY Plex"]
+            PLEXGPU["plex-home · 236 · .236<br/>Quick Sync · tailnet 100.97.96.88<br/>the ONLY Plex"]
         end
 
         subgraph stores["ZFS pools (bind-mounted, data lives here)"]
@@ -75,14 +75,14 @@ flowchart TB
   `modules/proxmox-lxc`; the hosts were `terraform import`ed to a **zero-drift**
   plan (PET-46). State key is isolated from `petedio-iac` (`media/terraform.tfstate`).
   The import captured seven; `media.tf` declares **six** module blocks today — lidarr
-  100 left in PET-319 and plex 103 died with pve01, and plex-gpu 236 was added.
+  100 left in PET-319 and plex 103 died with pve01, and plex-home 236 was added.
 - **Ansible** configures the running services idempotently (PET-47, **complete**).
   Roles: `media-base`, `servarr` (one parametrised role covering
   sonarr/radarr/prowlarr — lidarr left in PET-319), `plex`, `seerr`,
   `qbittorrent-vpn`, `media-lifecycle`. Reaches the LXCs over
   `id_ed25519_ansible` (bootstrapped additively via `pct exec` on the guest's
-  node). The `plex` role updates **plex-gpu 236** since PET-394 — the play in
-  `playbooks/media-roles.yml` names `hosts: plex-gpu`. It was hostless between
+  node). The `plex` role updates **plex-home 236** since PET-394 — the play in
+  `playbooks/media-roles.yml` names `hosts: plex-home`. It was hostless between
   103 dying and that change.
 - **Secrets:** the Proxmox token / MinIO creds / LXC ssh key are the same
   `kv/iac/*` values `petedio-iac` uses (read via the `terraform-local` AppRole).

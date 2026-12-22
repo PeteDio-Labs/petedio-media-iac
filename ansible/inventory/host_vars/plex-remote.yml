@@ -5,7 +5,7 @@
 # (plex_remote_net_takeover_ip). 236 starts again clean, as a new home-only server.
 # The library is the same NFS share, bound in read-only by petedio-iac's playbooks/configure-lxc-passthrough.yml (petedio-iac, MED-14).
 ---
-# Lifecycle (stack-up / stack-down / stack-power), as host_vars/plex-gpu.yml.
+# Lifecycle (stack-up / stack-down / stack-power), as host_vars/plex-home.yml.
 media_service_unit: plexmediaserver
 media_health_port: 32400
 media_in_use_probe: plex
@@ -37,7 +37,7 @@ plex_settings_wan_total_max_kbps: 20000
 plex_settings_wan_per_stream_max_kbps: 10000
 
 # The address 236 advertised before the move, and the one pve03 takes over. plex.tv
-# refuses every republish from this identity with 403 (see the plex_gpu module in
+# refuses every republish from this identity with 403 (see the plex_home module in
 # environments/media/media.tf), so the advertised address must stay what it was.
 plex_settings_custom_connections:
   - http://192.168.86.236:32400

@@ -1,4 +1,4 @@
-# Runbook — Direct Play on plex-gpu
+# Runbook — Direct Play on plex-home
 
 > **Status (2026-09-11, PET-394): on 236 this playbook changes nothing.** Its
 > `--check` run against the server confirmed that all three keys exist and reported
@@ -28,7 +28,7 @@ runbook lifts those ceilings.
 ## Context
 
 Plex sorts each client into LAN or remote by matching its address against the LAN
-Networks list, which defaults to the server's own subnets. plex-gpu (236) holds one
+Networks list, which defaults to the server's own subnets. plex-home (236) holds one
 address, `192.168.86.253`, on the mesh with the TVs. It held `192.168.86.236`
 until MED-11 moved that address to plex-remote 244. A client that arrives any other
 way, such as over the tailnet at `100.97.96.88` or through Plex Relay, sits outside

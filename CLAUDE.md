@@ -113,7 +113,7 @@ new work into PR descriptions no longer applies — file it in Plane instead.
    both nodes. Same rule applies to this file.
    ⚠ **Not `192.168.50.10`.** That was pve01's address and now belongs to **pve03**,
    which holds the arr stack (101, 104, 105, 109), flaresolverr 102 and the whole
-   platform tier. pve02 is `192.168.50.11` and holds only qbittorrent-vpn 110, plex-gpu
+   platform tier. pve02 is `192.168.50.11` and holds only qbittorrent-vpn 110, plex-home
    236 and runner-233. An address is not a name.
 4. **Secrets in Vault, never in code.** qBittorrent's **Proton WireGuard key and
    addresses** live at `kv/services/media/qbittorrent`, seeded under PET-452. The
@@ -159,7 +159,7 @@ new work into PR descriptions no longer applies — file it in Plane instead.
   the name pve01 — that address is pve03's now.
 - **The stack spans both nodes** (PET-334), so no single node "has all the media
   LXCs": pve03 holds seerr/sonarr/radarr/prowlarr, pve02 holds qbittorrent-vpn and
-  plex-gpu. Every guest sets `target_node` explicitly in `media.tf` for this reason.
+  plex-home. Every guest sets `target_node` explicitly in `media.tf` for this reason.
 - See `docs/GOTCHAS.md` for the full list + media-specific notes.
 
 ## Hosts
@@ -170,10 +170,10 @@ Ground-truthed against `/cluster/resources` on 2026-09-06 (PET-354).
 radarr 105/.16 · prowlarr 109/.20 · bazarr 222/.222 (subtitles, PET-852), plus
 flaresolverr 102/.150 (DHCP, unmanaged) and the platform tier.
 **pve02** (`192.168.50.11`) — qbittorrent-vpn 110/.21 (Gluetun/Proton) ·
-plex-gpu 236/.236 (Quick Sync; also tailnet `100.97.96.88`).
+plex-home 236/.236 (Quick Sync; also tailnet `100.97.96.88`).
 
 Gone, do not re-add: **plex 103/.140** died with pve01 on 2026-09-03 and was not
-rebuilt — plex-gpu 236 is the only Plex, and there is no cold spare. **lidarr 100/.14**
+rebuilt — plex-home 236 is the only Plex, and there is no cold spare. **lidarr 100/.14**
 removed under PET-319. **filebrowser 102** decommissioned under PET-82 — but the VMID
 was reused and 102 is flaresolverr now, so "102 is gone" is true of the app and false
 of the number.
@@ -188,7 +188,7 @@ petedio-iac's state lists no media VMID. There was no old side left to `state rm
 ## Ansible layer (PET-47, landed)
 
 Roles: `media-base` (baseline) · `servarr` (one parametrised role for
-sonarr/radarr/prowlarr — lidarr went in PET-319) · `plex` (apt; updates plex-gpu
+sonarr/radarr/prowlarr — lidarr went in PET-319) · `plex` (apt; updates plex-home
 236 since PET-394) · `seerr` (build from source) ·
 `qbittorrent-vpn` (gluetun/qbit compose, **templated in-repo**, with its `.env`
 rendered from Vault since PET-453; each image
@@ -226,7 +226,7 @@ library names. The Plex sign-in is OAuth, which Pedro makes once in Bazarr under
   `unknown` — so qBit's `403` and Plex's no-match both land on `unknown`, and
   `tasks/main.yml` fails the stop rather than proceeding. `-e
   media_lifecycle_force=true` is the override. The **open** lifecycle bug is a
-  different one: PET-447, where the guard never ran on plex-gpu at all because the
+  different one: PET-447, where the guard never ran on plex-home at all because the
   host key it was selected by named a deleted host.
 - **qBittorrent's API is unreachable from LXC 110's own host.** It has no WebUI
   password (the `QBIT_WEBUI_PASSWORD` that `.env` held until PET-453 was a phantom

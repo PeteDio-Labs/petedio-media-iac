@@ -68,7 +68,7 @@ plex_remote_net_port: 32400
 plex_remote_net_egress_kbit: 24000
 plex_remote_net_egress_mark: "0x244"
 
-# THE .236 TAKEOVER. plex-gpu 236's old LAN address, held on wlo1 beside the DHCP
+# THE .236 TAKEOVER. plex-home 236's old LAN address, held on wlo1 beside the DHCP
 # lease, so the router's forward and every client that remembers the address
 # reach 244 (MED-11). Empty means none: the cutover PR sets it in
 # host_vars/pve03.yml, and a rollback empties it again. A run removes any

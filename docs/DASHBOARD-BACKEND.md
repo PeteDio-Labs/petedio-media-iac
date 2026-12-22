@@ -109,7 +109,7 @@ prefer 21x was forward-compatibility with a migration that is not going to happe
 **Settled: it shipped as 237.** mtrace runs on `media-dash-237` (192.168.50.237, pve03)
 since 2026-09-09. The number is neither legacy 1xx nor 21x — it sits in the 2xx
 platform block with the other infrastructure guests, which is where a thing that
-watches the media stack without being part of it belongs. plex-gpu 236 is numbered on
+watches the media stack without being part of it belongs. plex-home 236 is numbered on
 the same reasoning.
 
 ### Gluetun: three options, one recommendation

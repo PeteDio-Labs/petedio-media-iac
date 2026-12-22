@@ -11,7 +11,7 @@ media_service_kind: compose
 media_health_port: 8080
 
 # Which in-use probe media-lifecycle runs before stopping this host. See the
-# note in host_vars/plex-gpu.yml: the role used to select the probe from a list
+# note in host_vars/plex-home.yml: the role used to select the probe from a list
 # of hostnames it carried itself, and a host that was renamed lost its guard
 # silently (PET-447).
 media_in_use_probe: qbittorrent-vpn

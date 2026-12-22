@@ -2,7 +2,7 @@
 # plex-connect — tell Plex to scan the moment Sonarr or Radarr imports something,
 # instead of waiting for the next scheduled sweep.
 #
-# WHY THIS EXISTS. plex-gpu (236) reads the library over NFS, and Plex's automatic
+# WHY THIS EXISTS. plex-home (236) reads the library over NFS, and Plex's automatic
 # detection is built on inotify, which does not cross NFS. When this was written,
 # 236 was the NFS client reading a library held on pve01 and saw nothing change.
 # Since the rebuild the direction is reversed — pve02 holds the ZFS pools and 236
@@ -20,19 +20,19 @@
 # copied in by hand or added by anything else still need the periodic sweep, so
 # the interval is relaxed rather than removed.
 
-# Which Plex servers to notify. Two read the same library since MED-11: plex-gpu
+# Which Plex servers to notify. Two read the same library since MED-11: plex-home
 # (236) for the house and plex-remote (244) for friends. Each gets its own
 # connection, named after the host, so one never repoints the other.
 #
 # Before this list, the role notified one server, `plex_primary`. After MED-11 that
-# connection still aimed at .236, which pve03 answers for plex-remote, so plex-gpu
+# connection still aimed at .236, which pve03 answers for plex-remote, so plex-home
 # waited up to an hour for its scheduled scan. A re-run would have swapped the gap
 # to plex-remote instead of closing it.
 #
 # configure-plex-connect.yml reads each target's token, so its first play needs the
 # same list. Pass `-e '{"plex_connect_targets": [...]}'` to change both.
 plex_connect_targets:
-  - plex-gpu
+  - plex-home
   - plex-remote
 
 plex_connect_name_prefix: "Plex — "

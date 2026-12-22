@@ -24,7 +24,7 @@
 locals {
   media_pool_members = var.manage_resource_pool ? {
     seerr           = module.seerr.vm_id
-    plex_gpu        = module.plex_gpu.vm_id
+    plex_home       = module.plex_home.vm_id
     plex_remote     = module.plex_remote.vm_id
     sonarr          = module.sonarr.vm_id
     radarr          = module.radarr.vm_id
@@ -32,6 +32,13 @@ locals {
     bazarr          = module.bazarr.vm_id
     qbittorrent_vpn = module.qbittorrent_vpn.vm_id
   } : {}
+}
+
+# PET-1020: the pool key follows the guest rename, so the membership moves instead of being
+# destroyed and added again.
+moved {
+  from = proxmox_pool_membership.media["plex_gpu"]
+  to   = proxmox_pool_membership.media["plex_home"]
 }
 
 resource "proxmox_pool_membership" "media" {

@@ -1,4 +1,4 @@
-# plex — Plex Media Server on plex-gpu (LXC 236), installed as an apt package.
+# plex — Plex Media Server on plex-home (LXC 236), installed as an apt package.
 # 103 ran this role until it died with pve01 on 2026-09-03; PET-394 pointed it at
 # 236, the only Plex since.
 #
@@ -23,13 +23,13 @@
 # NOT unconditionally started. plex-primary.yml runs exactly one Plex at a time,
 # and a hardcoded `state: started` here would resurrect a stopped standby — two
 # servers on the network, and clients on whichever one they saw last. With 103
-# gone there is no standby: plex_primary defaults to plex-gpu, so this keeps 236
+# gone there is no standby: plex_primary defaults to plex-home, so this keeps 236
 # started and enabled. plex-primary owns the decision; this role only honours it.
 - name: Plex — service state follows the primary/standby role
   ansible.builtin.systemd_service:
     name: "{{ plex_service }}"
-    enabled: "{{ plex_primary | default('plex-gpu') == inventory_hostname }}"
-    state: "{{ 'started' if plex_primary | default('plex-gpu') == inventory_hostname else 'stopped' }}"
+    enabled: "{{ plex_primary | default('plex-home') == inventory_hostname }}"
+    state: "{{ 'started' if plex_primary | default('plex-home') == inventory_hostname else 'stopped' }}"
 
 # ------------------------------------------------------------ version state --
 - name: Plex — refresh apt cache

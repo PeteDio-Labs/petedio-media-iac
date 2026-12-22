@@ -69,7 +69,7 @@
     #   - 110 (qbittorrent-vpn) lives on pve02, so `pct shutdown 110` on pve03
     #     failed and the DOWNLOADER STAYED UP through every power-off. The play
     #     reported success because the failed_when clause forgives a non-zero rc.
-    #   - 103 (plex) and 100 (lidarr) no longer exist at all, and 236 (plex-gpu,
+    #   - 103 (plex) and 100 (lidarr) no longer exist at all, and 236 (plex-home,
     #     the only Plex) was never in the list, so Plex was never powered either.
     # The stack has spanned two nodes since PET-334; a single-node loop cannot
     # express it. Ordering still matters across nodes, so this is one ordered
@@ -81,7 +81,7 @@
     # verdict recorded above. Without it this loop has no way to ask whether the
     # service on that container actually stopped (PET-447).
     media_power_shutdown_order:
-      - { vmid: 236, node: pve02, host: plex-gpu }         # consumer
+      - { vmid: 236, node: pve02, host: plex-home }         # consumer
       - { vmid: 244, node: pve03, host: plex-remote }      # consumer; remote users (MED-11)
       - { vmid: 101, node: pve03, host: seerr }            # consumer
       - { vmid: 222, node: pve03, host: bazarr }           # subtitles; reads sonarr and radarr

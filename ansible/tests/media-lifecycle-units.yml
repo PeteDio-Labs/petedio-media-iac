@@ -41,8 +41,8 @@
       {{ media_in_use_probe | default(lifecycle_defaults.media_in_use_probe | default('')) }}
 
     # The systemd units these hosts actually publish, read from the live hosts on
-    # 2026-09-15 with `systemctl list-unit-files`. plex-gpu publishes
-    # plexmediaserver and nothing called plex-gpu; the other four match their
+    # 2026-09-15 with `systemctl list-unit-files`. plex-home publishes
+    # plexmediaserver and nothing called plex-home; the other four match their
     # inventory hostname, which is why the role default is right for them and
     # wrong for 236.
     # bazarr is the exception to "read off the hosts": PET-852 declared it before
@@ -84,8 +84,8 @@
         success_msg: "{{ inventory_hostname }} is named by a stack-down play"
 
     # 3. The unit the stop task would name is one the host publishes. THIS is the
-    #    assertion that fails on the PET-447 bug: without host_vars/plex-gpu.yml
-    #    the default resolves to `plex-gpu`, which is not in known_units.
+    #    assertion that fails on the PET-447 bug: without host_vars/plex-home.yml
+    #    the default resolves to `plex-home`, which is not in known_units.
     - name: A systemd host resolves a unit it publishes
       ansible.builtin.assert:
         that: resolved_unit in known_units
@@ -119,15 +119,15 @@
       when: (resolved_probe | trim) != ''
 
     # The named regression, asserted directly rather than left to the rule above:
-    # plex-gpu must run a probe. Losing it is what let a live transcode be killed.
+    # plex-home must run a probe. Losing it is what let a live transcode be killed.
     - name: The only Plex runs an in-use probe before it is stopped
       ansible.builtin.assert:
         that: (resolved_probe | trim) != ''
         fail_msg: >-
-          plex-gpu declares no media_in_use_probe, so stack-down would stop the
+          plex-home declares no media_in_use_probe, so stack-down would stop the
           only Plex without asking whether anyone is watching.
-        success_msg: "plex-gpu guards with in-use-{{ resolved_probe }}.yml"
-      when: inventory_hostname == 'plex-gpu'
+        success_msg: "plex-home guards with in-use-{{ resolved_probe }}.yml"
+      when: inventory_hostname == 'plex-home'
 
 # ------------------------------------------------------------------------------
 # stack-power.yml holds the only hand-written VMID map in the repo, and the one

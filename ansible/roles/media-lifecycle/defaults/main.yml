@@ -44,7 +44,7 @@ media_in_use_probe: ""
 # permission, "I don't know" has to resolve to "no".
 #
 # The default is 'idle' because only the hosts that declare a media_in_use_probe
-# run a guard at all — plex-gpu and qbittorrent-vpn today. The other four have no
+# run a guard at all — plex-home and qbittorrent-vpn today. The other four have no
 # in-use concept and must stay freely stoppable: they are not 'unknown', there is
 # simply nothing to ask.
 media_in_use_state: idle

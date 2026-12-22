@@ -1,4 +1,4 @@
-# plex — Plex Media Server on plex-gpu (236), apt-installed from repo.plex.tv.
+# plex — Plex Media Server on plex-home (236), apt-installed from repo.plex.tv.
 ---
 plex_package: plexmediaserver
 plex_service: plexmediaserver

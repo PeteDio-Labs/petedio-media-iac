@@ -1,5 +1,5 @@
 ---
-# Give the Plex identity back to plex-gpu 236 (MED-11), the reverse of
+# Give the Plex identity back to plex-home 236 (MED-11), the reverse of
 # migrate-plex-identity.yml. It stops 244 first, so the identity never runs twice.
 #
 # It also moves 244's copy of the identity aside and removes the migration marker
@@ -8,7 +8,7 @@
 # It checks 236 first and refuses before it touches 244.
 #
 # It works only while 236's data directory is still aside, which is until
-# reset-plex-gpu.yml has started 236 clean. After that, 236 holds a second
+# reset-plex-home.yml has started 236 clean. After that, 236 holds a second
 # server's data, and this play refuses rather than mix the two.
 #
 # It does not give 236 its address back. If pve03 already holds 192.168.86.236,
@@ -21,7 +21,7 @@
 - name: Roll back the Plex identity — check that 236 is not a second server
   # First, before anything on 244 moves. A rollback that finds 236 already reset
   # would otherwise empty 244 and then refuse.
-  hosts: plex-gpu
+  hosts: plex-home
   become: true
   any_errors_fatal: true
   gather_facts: false
@@ -44,7 +44,7 @@
           - not (plex_rollback_live.stat.exists and plex_rollback_aside.stat.exists)
         fail_msg: >-
           236 holds both a live data directory and the aside copy, so
-          reset-plex-gpu.yml has run and 236 is a second server. This play will
+          reset-plex-home.yml has run and 236 is a second server. This play will
           not choose between the two. Decide which server 236 runs first.
 
 - name: Roll back the Plex identity — stop 244
@@ -107,7 +107,7 @@
       when: plex_rollback_dest_fresh.stat.exists
 
 - name: Roll back the Plex identity — start 236 with its own data
-  hosts: plex-gpu
+  hosts: plex-home
   become: true
   any_errors_fatal: true
   gather_facts: false

@@ -1,19 +1,19 @@
 ---
-# bootstrap-plex-gpu.yml — first-run install of Plex on 236 (pve02), the
+# bootstrap-plex-home.yml — first-run install of Plex on 236 (pve02), the
 # hardware-transcoding server (PET-311).
 #
 # Run this ONCE, after Terraform has created the container. It targets the
-# plex-gpu host only and must never run against plex (103), which is a
+# plex-home host only and must never run against plex (103), which is a
 # configured, claimed server; the `plex` role handles updates there.
 #
-#   ansible-playbook playbooks/bootstrap-plex-gpu.yml
+#   ansible-playbook playbooks/bootstrap-plex-home.yml
 #
 # Claiming the server is interactive and stays manual: open
 # http://192.168.86.236:32400/web from the mesh or the LAN, sign in, add a
 # library pointing at /mnt/media, and switch on hardware acceleration.
 
 - name: Bootstrap Plex on the pve02 GPU node
-  hosts: plex-gpu
+  hosts: plex-home
   become: true
   roles:
     - plex-bootstrap

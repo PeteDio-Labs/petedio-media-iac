@@ -115,7 +115,7 @@ variable "net1_mtu" {
   description = <<-EOT
     MTU for the second NIC. Leave null for a normal 1500-byte link.
 
-    Set it when the second NIC rides a tunnel rather than copper: plex-gpu 236
+    Set it when the second NIC rides a tunnel rather than copper: plex-home 236
     reaches the .86 mesh over a VXLAN from pve02 to pve01, and VXLAN spends 50
     bytes of the 1500-byte underlay on its own headers. A guest still sending
     1500 there produces frames that cannot fit, and the failure is the ugly kind
@@ -130,7 +130,7 @@ variable "mac_address" {
   description = <<-EOT
     MAC address for the primary interface. null lets Proxmox choose one (default).
 
-    Set it when a router keys anything on the MAC. plex-gpu 236 keeps the MAC its
+    Set it when a router keys anything on the MAC. plex-home 236 keeps the MAC its
     mesh address has always had, so the Google mesh sees the same device.
   EOT
   type        = string
@@ -195,7 +195,7 @@ variable "description" {
   default     = "Managed by Terraform (petedio-media-iac)."
 }
 
-# Host devices passed into the container. Added for plex-gpu (107) on pve02,
+# Host devices passed into the container. Added for plex-home (107) on pve02,
 # which needs /dev/dri/renderD128 to use the i5-6500T's Quick Sync encoder.
 #
 # gid is the group the device node gets INSIDE the container, not on the host.

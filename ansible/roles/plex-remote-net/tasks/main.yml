@@ -127,7 +127,7 @@
   changed_when: true
 
 # ---------------------------------------------------------------- takeover --
-- name: Plex remote net — take over plex-gpu's old address
+- name: Plex remote net — take over plex-home's old address
   ansible.builtin.include_tasks: takeover.yml
 
 # ------------------------------------------------------------ return path --

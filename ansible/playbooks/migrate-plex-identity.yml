@@ -1,5 +1,5 @@
 ---
-# Move the home Plex's identity from plex-gpu 236 (pve02) to plex-remote 244
+# Move the home Plex's identity from plex-home 236 (pve02) to plex-remote 244
 # (pve03), so remote users keep the server they already have (MED-11).
 #
 # It copies 236's whole data directory, Preferences.xml included. That file holds
@@ -14,7 +14,7 @@
 #   3. proves the copy by hash, starts 244, and asserts that 244 answers with
 #      236's machine identifier and reports itself claimed;
 #   4. only then moves 236's data directory aside, as the rollback.
-# 236 stays stopped and disabled. playbooks/reset-plex-gpu.yml starts it again,
+# 236 stays stopped and disabled. playbooks/reset-plex-home.yml starts it again,
 # clean, after pve03 has taken over 192.168.86.236.
 #
 # PlexOnlineToken never prints: every task that reads Preferences.xml is no_log,
@@ -33,7 +33,7 @@
 # A second run after a full run changes nothing: 244's marker file ends every play.
 # The marker is written last, so a failed run leaves none and a retry runs in full.
 #
-# ROLLBACK, before playbooks/reset-plex-gpu.yml has run:
+# ROLLBACK, before playbooks/reset-plex-home.yml has run:
 #   on 244: systemctl disable --now plexmediaserver
 #   on 236: mv "<base>/Plex Media Server.moved-to-plex-remote" "<base>/Plex Media Server"
 #           systemctl unmask plexmediaserver    # the migration masked it; enable fails on a mask
@@ -81,7 +81,7 @@
       when: not (plex_migrate_done | bool)
 
 - name: Migrate the Plex identity — stop the home server
-  hosts: plex-gpu
+  hosts: plex-home
   become: true
   any_errors_fatal: true
   gather_facts: false
@@ -149,7 +149,7 @@
     # Masked, not only disabled. The plex role (/update, update-media.yml) and stack-up.yml
     # enable and start this unit, and a disabled unit lets them. A masked unit refuses
     # every start, so no path can run 244's identity here a second time. The rollback and
-    # reset-plex-gpu.yml unmask it. A stack-up or update that fails on the mask is the
+    # reset-plex-home.yml unmask it. A stack-up or update that fails on the mask is the
     # guard working.
     - name: Mask Plex, so no start path can run a second copy of the identity
       ansible.builtin.systemd_service:
@@ -289,7 +289,7 @@
       ansible.builtin.assert:
         that:
           - item.stat.exists
-          - item.stat.checksum == hostvars['plex-gpu'].plex_migrate_src_checksums[item.item]
+          - item.stat.checksum == hostvars['plex-home'].plex_migrate_src_checksums[item.item]
         fail_msg: "{{ item.item }} on 244 does not match 236. Do not start 244."
         success_msg: "{{ item.item }} matches: {{ item.stat.checksum[:16] }}"
       loop: "{{ plex_migrate_dest_sums.results | default([]) }}"
@@ -332,13 +332,13 @@
           - >-
             (plex_migrate_identity.content
              | regex_findall('\smachineIdentifier="([^"]+)"') | first | default(''))
-            | hash('sha256') == hostvars['plex-gpu'].plex_migrate_src_id_sha
+            | hash('sha256') == hostvars['plex-home'].plex_migrate_src_id_sha
           - plex_migrate_identity.content is search('claimed="1"')
         fail_msg: >-
           244 does not answer with 236's identity, or is not claimed. 236 is
           untouched apart from being stopped: run playbooks/rollback-plex-identity.yml.
         success_msg: >-
-          244 answers as machine {{ hostvars['plex-gpu'].plex_migrate_src_id_sha[:16] }},
+          244 answers as machine {{ hostvars['plex-home'].plex_migrate_src_id_sha[:16] }},
           claimed.
       when: not ansible_check_mode
 
@@ -348,7 +348,7 @@
       when: not ansible_check_mode
 
 - name: Migrate the Plex identity — keep 236's copy as the rollback
-  hosts: plex-gpu
+  hosts: plex-home
   become: true
   any_errors_fatal: true
   gather_facts: false
@@ -400,8 +400,8 @@
       ansible.builtin.copy:
         dest: "{{ plex_migrate_base }}/{{ plex_migrate_dir }}/{{ plex_migrate_marker }}"
         content: |
-          Migrated from plex-gpu 236 by playbooks/migrate-plex-identity.yml (MED-11).
-          source machine identifier sha256: {{ hostvars['plex-gpu'].plex_migrate_src_id_sha }}
+          Migrated from plex-home 236 by playbooks/migrate-plex-identity.yml (MED-11).
+          source machine identifier sha256: {{ hostvars['plex-home'].plex_migrate_src_id_sha }}
         owner: plex
         group: plex
         mode: "0644"

@@ -3,7 +3,7 @@
 # with an OPTIONAL second network interface (var.net1_*) for a dual-homed host
 # and an optional fixed MAC (var.mac_address) on the primary one.
 #
-# No container in this repo is dual-homed. plex-gpu 236 was, until PET-504 left
+# No container in this repo is dual-homed. plex-home 236 was, until PET-504 left
 # it one NIC on vmbr2, the .86 mesh. pve02's vmbr1 is the dead VXLAN leg to pve01
 # and carries nothing, so a NIC there gets no route.
 #
@@ -122,7 +122,7 @@ resource "proxmox_virtual_environment_container" "this" {
     }
   }
 
-  # Host device passthrough (plex-gpu 236: /dev/dri/renderD128 for Quick Sync).
+  # Host device passthrough (plex-home 236: /dev/dri/renderD128 for Quick Sync).
   # Only emitted when var.device_passthrough is non-empty, so every existing
   # media LXC plans unchanged. Proxmox writes these as `dev0:` entries and sets
   # the unprivileged container's cgroup device rules itself, which is why this
@@ -203,7 +203,7 @@ resource "proxmox_virtual_environment_container" "this" {
       #   105  radarr           pve03  order=7,up=0,down=15
       #   109  prowlarr         pve03  order=7,up=0,down=15
       #   110  qbittorrent-vpn  pve02  order=6,up=20,down=30
-      #   236  plex-gpu         pve02  order=7,up=0,down=15
+      #   236  plex-home         pve02  order=7,up=0,down=15
       #
       # PET-305 also set lidarr 100 and plex 103, and both guests are gone
       # (PET-319, and the loss of pve01). The PET-440 audit found 236 with no
