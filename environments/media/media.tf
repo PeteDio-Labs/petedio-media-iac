@@ -447,7 +447,7 @@ output "media_vm_ids" {
   description = "VMIDs of the captured media containers."
   value = {
     seerr           = module.seerr.vm_id
-    plex_home        = module.plex_home.vm_id
+    plex_home       = module.plex_home.vm_id
     plex_remote     = module.plex_remote.vm_id
     sonarr          = module.sonarr.vm_id
     radarr          = module.radarr.vm_id
