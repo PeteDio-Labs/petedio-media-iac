@@ -29,6 +29,7 @@
           Plex/qBittorrent skip themselves if in use; seerr needs
           -e seerr_update_enabled=true.
 
-- ansible.builtin.import_playbook: media-roles.yml
+- name: Apply media updates
+  ansible.builtin.import_playbook: media-roles.yml
   vars:
     media_update_apply: true

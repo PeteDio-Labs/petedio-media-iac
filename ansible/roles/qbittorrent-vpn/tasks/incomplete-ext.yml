@@ -20,7 +20,7 @@
 #     the probe is delegated to plex-gpu and reuses the media-lifecycle classifier.
 # The write is read back, and the play fails when the preference did not take.
 ---
-- name: qbit — read every torrent
+- name: Qbit — read every torrent
   ansible.builtin.command:
     argv:
       - docker
@@ -39,7 +39,7 @@
 # A torrent is busy when it is unfinished (paused and stopped included, because the
 # rename touches their files too) or is checking or moving. A list that did not parse
 # counts as busy: "cannot tell" is not "nothing is running".
-- name: qbit — count busy torrents
+- name: Qbit — count busy torrents
   ansible.builtin.set_fact:
     qbit_ie_readable: "{{ (qbit_ie_active.stdout | default('') | trim).startswith('[') }}"
     qbit_ie_busy: >-
@@ -50,7 +50,7 @@
           | selectattr('state', 'match', '^(checking|moving)') | list | length)
          if (qbit_ie_active.stdout | default('') | trim).startswith('[') else -1 }}
 
-- name: qbit — REFUSING to change incomplete_files_ext, torrents are unfinished or unreadable
+- name: Qbit — REFUSING to change incomplete_files_ext, torrents are unfinished or unreadable
   ansible.builtin.fail:
     msg: >-
       {{ 'Could not read the torrent list (rc=' ~ (qbit_ie_active.rc | default('?')) ~ ').'
@@ -103,7 +103,7 @@
 - name: Plex — classify the probe
   ansible.builtin.include_tasks: ../../media-lifecycle/tasks/classify-plex.yml
 
-- name: qbit — REFUSING to change incomplete_files_ext, Plex is streaming or unreadable
+- name: Qbit — REFUSING to change incomplete_files_ext, Plex is streaming or unreadable
   ansible.builtin.fail:
     msg: >-
       {{ media_in_use_reason }}. Re-run with -e qbit_update_force=true to change the
@@ -112,7 +112,7 @@
     - not (qbit_update_force | bool)
     - media_in_use_state != 'idle'
 
-- name: qbit — read preferences
+- name: Qbit — read preferences
   ansible.builtin.command:
     argv:
       - docker
@@ -128,7 +128,7 @@
   failed_when: false
   check_mode: false
 
-- name: qbit — REFUSING to guess, preferences are unreadable
+- name: Qbit — REFUSING to guess, preferences are unreadable
   ansible.builtin.fail:
     msg: >-
       Could not read /app/preferences (rc={{ qbit_ie_prefs.rc | default('?') }}).
@@ -137,13 +137,13 @@
     not (qbit_ie_prefs.stdout | default('') | trim).startswith('{')
     or 'incomplete_files_ext' not in (qbit_ie_prefs.stdout | from_json)
 
-- name: qbit — report incomplete_files_ext drift
+- name: Qbit — report incomplete_files_ext drift
   ansible.builtin.debug:
     msg: >-
       incomplete_files_ext {{ (qbit_ie_prefs.stdout | from_json).incomplete_files_ext }}
       -> {{ qbit_incomplete_files_ext | bool }}
 
-- name: qbit — set incomplete_files_ext
+- name: Qbit — set incomplete_files_ext
   ansible.builtin.command:
     argv:
       - docker
@@ -159,7 +159,7 @@
   when: (qbit_ie_prefs.stdout | from_json).incomplete_files_ext != (qbit_incomplete_files_ext | bool)
   changed_when: true
 
-- name: qbit — read the preference back
+- name: Qbit — read the preference back
   ansible.builtin.command:
     argv:
       - docker
@@ -176,7 +176,7 @@
   check_mode: false
   when: (qbit_ie_prefs.stdout | from_json).incomplete_files_ext != (qbit_incomplete_files_ext | bool)
 
-- name: qbit — FAIL, incomplete_files_ext did not take
+- name: Qbit — FAIL, incomplete_files_ext did not take
   ansible.builtin.fail:
     msg: >-
       Wrote incomplete_files_ext={{ qbit_incomplete_files_ext | bool }} but it reads

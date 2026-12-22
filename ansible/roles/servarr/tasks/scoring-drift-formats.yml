@@ -26,13 +26,26 @@
         {%- set want = decl.specs -%}
         {%- set have = [] -%}
         {%- for s in live[0].specifications -%}
-        {{- have.append({'name': s.name, 'implementation': s.implementation, 'negate': s.negate, 'required': s.required, 'value': (s.fields | selectattr('name', 'equalto', 'value') | first).value}) -}}
+        {{- have.append({
+          'name': s.name,
+          'implementation': s.implementation,
+          'negate': s.negate,
+          'required': s.required,
+          'value': (s.fields | selectattr('name', 'equalto', 'value') | first).value
+        }) -}}
         {%- endfor -%}
         {%- set norm = [] -%}
         {%- for s in want -%}
-        {{- norm.append({'name': s.name, 'implementation': s.implementation | default('ReleaseTitleSpecification'), 'negate': s.negate | default(false), 'required': s.required | default(false), 'value': s.value}) -}}
+        {{- norm.append({
+          'name': s.name,
+          'implementation': s.implementation | default('ReleaseTitleSpecification'),
+          'negate': s.negate | default(false),
+          'required': s.required | default(false),
+          'value': s.value
+        }) -}}
         {%- endfor -%}
-        {%- if (norm | sort(attribute='name')) != (have | sort(attribute='name')) or live[0].includeCustomFormatWhenRenaming != (decl.includeCustomFormatWhenRenaming | default(false)) -%}
+        {%- if (norm | sort(attribute='name')) != (have | sort(attribute='name'))
+          or live[0].includeCustomFormatWhenRenaming != (decl.includeCustomFormatWhenRenaming | default(false)) -%}
         {{- out.append(name ~ ': specifications differ -> update') -}}
         {%- endif -%}
         {%- endif -%}
@@ -44,7 +57,13 @@
         {%- set live = servarr_cf_live | selectattr('name', 'equalto', name) | list -%}
         {%- set specs = [] -%}
         {%- for s in decl.specs -%}
-        {{- specs.append({'name': s.name, 'implementation': s.implementation | default('ReleaseTitleSpecification'), 'negate': s.negate | default(false), 'required': s.required | default(false), 'fields': [{'name': 'value', 'value': s.value}]}) -}}
+        {{- specs.append({
+          'name': s.name,
+          'implementation': s.implementation | default('ReleaseTitleSpecification'),
+          'negate': s.negate | default(false),
+          'required': s.required | default(false),
+          'fields': [{'name': 'value', 'value': s.value}]
+        }) -}}
         {%- endfor -%}
         {%- set body = {'name': name, 'includeCustomFormatWhenRenaming': decl.includeCustomFormatWhenRenaming | default(false), 'specifications': specs} -%}
         {{- out.append({'name': name, 'live_id': (live[0].id if live | length > 0 else 0), 'body': body}) -}}

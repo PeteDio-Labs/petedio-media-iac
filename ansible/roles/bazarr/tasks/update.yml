@@ -9,12 +9,12 @@
 # Success is "answers again AND reports the target version". A 200 on the old version
 # means the update silently failed.
 ---
-- name: bazarr — gather mount facts for the space check
+- name: Bazarr — gather mount facts for the space check
   ansible.builtin.setup:
     gather_subset: [mounts]
   check_mode: false
 
-- name: bazarr — require {{ bazarr_min_free_mb }}MB free
+- name: "Bazarr — require this many MB free: {{ bazarr_min_free_mb }}"
   ansible.builtin.assert:
     that:
       - >-
@@ -22,59 +22,60 @@
          | first | default(0)) > (bazarr_min_free_mb | int * 1048576)
     fail_msg: "Not enough free space on / to update bazarr ({{ bazarr_min_free_mb }}MB needed)."
 
-- name: bazarr — update
+- name: Bazarr — update
   vars:
     bazarr_new_dir: "/opt/bazarr.new-{{ bazarr_latest }}"
     bazarr_old_dir: "/opt/bazarr.old-{{ bazarr_current }}"
   block:
-    - name: bazarr — back up the data directory
+    - name: Bazarr — back up the data directory
       community.general.archive:
         path: "{{ bazarr_data_dir }}"
         dest: "/root/bazarr-data-{{ bazarr_current }}-pre-{{ bazarr_latest }}.tgz"
         format: gz
         force_archive: true
+        mode: "0600"
 
-    - name: bazarr — new tree directory present
+    - name: Bazarr — new tree directory present
       ansible.builtin.file:
         path: "{{ bazarr_new_dir }}"
         state: directory
         mode: "0755"
 
-    - name: bazarr — fetch and extract {{ bazarr_latest_tag }}
+    - name: Bazarr — fetch and extract {{ bazarr_latest_tag }}
       ansible.builtin.unarchive:
         src: "https://github.com/{{ bazarr_repo }}/releases/download/{{ bazarr_latest_tag }}/bazarr.zip"
         dest: "{{ bazarr_new_dir }}"
         remote_src: true
         creates: "{{ bazarr_new_dir }}/bazarr.py"
 
-    - name: bazarr — stop the service for the swap
+    - name: Bazarr — stop the service for the swap
       ansible.builtin.systemd_service:
         name: "{{ bazarr_service }}"
         state: stopped
 
-    - name: bazarr — move the old tree aside
+    - name: Bazarr — move the old tree aside
       ansible.builtin.command:
         cmd: "mv {{ bazarr_install_dir }} {{ bazarr_old_dir }}"
         creates: "{{ bazarr_old_dir }}"
         removes: "{{ bazarr_install_dir }}"
 
-    - name: bazarr — activate the new tree
+    - name: Bazarr — activate the new tree
       ansible.builtin.command:
         cmd: "mv {{ bazarr_new_dir }} {{ bazarr_install_dir }}"
         creates: "{{ bazarr_install_dir }}"
 
-    - name: bazarr — install the new requirements
+    - name: Bazarr — install the new requirements
       ansible.builtin.pip:
         requirements: "{{ bazarr_install_dir }}/requirements.txt"
         virtualenv: "{{ bazarr_venv_dir }}"
         virtualenv_command: python3 -m venv
 
-    - name: bazarr — start the service
+    - name: Bazarr — start the service
       ansible.builtin.systemd_service:
         name: "{{ bazarr_service }}"
         state: started
 
-    - name: bazarr — wait for the target version
+    - name: Bazarr — wait for the target version
       ansible.builtin.uri:
         url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/status"
         headers:
@@ -94,7 +95,7 @@
       # and this poll would wait out its retries and send the run into the rescue.
       when: not ansible_check_mode
 
-    - name: bazarr — fail when it did not land on {{ bazarr_latest }}
+    - name: Bazarr — fail when it did not land on {{ bazarr_latest }}
       ansible.builtin.fail:
         msg: >-
           bazarr did not reach {{ bazarr_latest }} within
@@ -105,23 +106,20 @@
         - not ansible_check_mode
         - bazarr_post_update.json.data.bazarr_version | default('') != bazarr_latest
 
-    - name: bazarr — drop the superseded tree
+    - name: Bazarr — drop the superseded tree
       ansible.builtin.file:
         path: "{{ bazarr_old_dir }}"
         state: absent
 
-    - name: bazarr — record the post-update version
+    # Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+    - name: Bazarr — record the post-update version  # noqa: var-naming[no-role-prefix]
       ansible.builtin.set_fact:
-        media_update_report: "{{ media_update_report | combine({
-          'current': bazarr_latest,
-          'available': '',
-          'update_available': false,
-          'updated': true }) }}"
+        media_update_report: "{{ media_update_report | combine({'current': bazarr_latest, 'available': '', 'update_available': false, 'updated': true}) }}"
 
   # Each step is a no-op unless the swap already happened, so this is safe whether the
   # failure came at the download or at the start.
   rescue:
-    - name: bazarr — roll back — stop the service
+    - name: Bazarr — roll back — stop the service
       ansible.builtin.systemd_service:
         name: "{{ bazarr_service }}"
         state: stopped
@@ -130,7 +128,7 @@
     # the swap never happened (no old tree: do nothing), the swap half-happened (old
     # tree aside, no new tree active: just restore), or it fully happened (move the
     # failed tree aside, then restore).
-    - name: bazarr — roll back — restore the previous tree
+    - name: Bazarr — roll back — restore the previous tree
       ansible.builtin.shell:
         cmd: |
           if [ -d {{ bazarr_old_dir | quote }} ]; then
@@ -143,18 +141,18 @@
       register: bazarr_rollback
       changed_when: "'restored' in bazarr_rollback.stdout"
 
-    - name: bazarr — roll back — reinstall the previous requirements
+    - name: Bazarr — roll back — reinstall the previous requirements
       ansible.builtin.pip:
         requirements: "{{ bazarr_install_dir }}/requirements.txt"
         virtualenv: "{{ bazarr_venv_dir }}"
         virtualenv_command: python3 -m venv
 
-    - name: bazarr — roll back — start the service
+    - name: Bazarr — roll back — start the service
       ansible.builtin.systemd_service:
         name: "{{ bazarr_service }}"
         state: started
 
-    - name: bazarr — fail, and say what is where
+    - name: Bazarr — fail, and say what is where
       ansible.builtin.fail:
         msg: >-
           The bazarr update to {{ bazarr_latest }} failed and the previous tree was

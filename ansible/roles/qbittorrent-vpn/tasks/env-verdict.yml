@@ -19,7 +19,7 @@
 # newline, and a newline inside .env ends the value early. The addresses get the
 # character class seed-qbittorrent-vault.sh checks, plus no surrounding space,
 # because compose keeps a dotenv value's trailing space.
-- name: qbit env — check the shape of the values Vault holds
+- name: Qbit env — check the shape of the values Vault holds
   vars:
     _key: "{{ qbit_wg.wireguard_private_key | default(none) }}"
     _addr: "{{ qbit_wg.wireguard_addresses | default(none) }}"
@@ -39,7 +39,7 @@
                           ~ (_addr | string | length) ~ ' characters)')]) }}
   no_log: true
 
-- name: qbit env — REFUSING to render .env, Vault holds a malformed value
+- name: Qbit env — REFUSING to render .env, Vault holds a malformed value
   ansible.builtin.fail:
     msg: >-
       {{ qbit_vault_path | default('kv/services/media/qbittorrent') }} holds
@@ -52,7 +52,7 @@
 # gluetun restarts qBittorrent inside gluetun's namespace. So the render restarts
 # nothing exactly when gluetun already runs with both values. Compare with the
 # running container, not the file on disk: the container is what compose diffs.
-- name: qbit env — compare Vault's values with the ones gluetun runs with
+- name: Qbit env — compare Vault's values with the ones gluetun runs with
   ansible.builtin.set_fact:
     qbit_env_verdict: >-
       {{ 'unknown'
@@ -67,7 +67,7 @@
 
 # Each verdict is named. An unrecognized one fails the lookup, so a fourth state
 # cannot pass as any of these three.
-- name: qbit env — report the verdict
+- name: Qbit env — report the verdict
   ansible.builtin.debug:
     msg: >-
       {{ {'same': 'gluetun runs with the values Vault holds, so rendering .env restarts nothing.',
@@ -77,7 +77,7 @@
                      ~ '), so a render may recreate gluetun.'}[qbit_env_verdict] }}
 
 # Refuses under --check as well, so a dry run shows what the real run would do.
-- name: qbit env — REFUSING to render .env, gluetun would restart or cannot be read
+- name: Qbit env — REFUSING to render .env, gluetun would restart or cannot be read
   ansible.builtin.fail:
     msg: >-
       Refusing to render {{ qbit_env_file | default('.env') }}: the verdict is

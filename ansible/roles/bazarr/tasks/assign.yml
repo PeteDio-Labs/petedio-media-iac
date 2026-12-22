@@ -7,7 +7,7 @@
 # Opt-in (the `never` tag). Run it after tasks/config.yml has converged:
 #   ansible-playbook playbooks/media-roles.yml --limit bazarr --tags bazarr_assign
 ---
-- name: bazarr assign — read the profiles
+- name: Bazarr assign — read the profiles
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/languages/profiles"
     headers:
@@ -19,12 +19,12 @@
   check_mode: false
   no_log: true
 
-- name: bazarr assign — resolve the declared profile
+- name: Bazarr assign — resolve the declared profile
   ansible.builtin.set_fact:
     bazarr_assign_profile_id: >-
       {{ (bazarr_assign_profiles.json | selectattr('name', 'equalto', bazarr_profile_name) | list | first).profileId }}
 
-- name: bazarr assign — read the series and movies
+- name: Bazarr assign — read the series and movies
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/{{ item }}?start=0&length=-1"
     headers:
@@ -37,7 +37,7 @@
   check_mode: false
   no_log: true
 
-- name: bazarr assign — list the items with no profile
+- name: Bazarr assign — list the items with no profile
   ansible.builtin.set_fact:
     bazarr_assign_series: >-
       {{ (bazarr_assign_items.results | selectattr('item', 'equalto', 'series') | first).json.data
@@ -46,7 +46,7 @@
       {{ (bazarr_assign_items.results | selectattr('item', 'equalto', 'movies') | first).json.data
          | selectattr('profileId', 'none') | map(attribute='radarrId') | list }}
 
-- name: bazarr assign — say what was examined
+- name: Bazarr assign — say what was examined
   ansible.builtin.debug:
     msg: >-
       Read {{ (bazarr_assign_items.results | selectattr('item', 'equalto', 'series') | first).json.data | length }} series
@@ -54,7 +54,7 @@
       {{ bazarr_assign_series | length }} series and {{ bazarr_assign_movies | length }} movies have no profile.
   changed_when: (bazarr_assign_series | length) + (bazarr_assign_movies | length) > 0
 
-- name: bazarr assign — assign the profile to each series
+- name: Bazarr assign — assign the profile to each series
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/series"
     method: POST
@@ -69,7 +69,7 @@
   loop: "{{ bazarr_assign_series }}"
   no_log: true
 
-- name: bazarr assign — assign the profile to each movie
+- name: Bazarr assign — assign the profile to each movie
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/movies"
     method: POST
@@ -83,4 +83,3 @@
     timeout: 30
   loop: "{{ bazarr_assign_movies }}"
   no_log: true
-

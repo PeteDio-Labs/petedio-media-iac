@@ -9,13 +9,13 @@
 # kv/services/media/qbittorrent. It is mode 0600 and never committed, and
 # tasks/env.yml never logs it. qBittorrent has no WebUI password.
 ---
-- name: qbit — compose file present
+- name: Qbit — compose file present
   ansible.builtin.stat:
     path: "{{ qbit_compose_file }}"
   register: qbit_compose_stat
   check_mode: false
 
-- name: qbit — fail if the compose file is missing
+- name: Qbit — fail if the compose file is missing
   ansible.builtin.assert:
     that: qbit_compose_stat.stat.exists
     fail_msg: "{{ qbit_compose_file }} not found — the stack is not deployed as expected."
@@ -24,7 +24,7 @@
 # The previous file was written by a repo that no longer exists, so if the
 # template turns out to differ in some way that matters, this is the only
 # reference to diff against.
-- name: qbit — preserve the pre-Ansible compose file (once)
+- name: Qbit — preserve the pre-Ansible compose file (once)
   ansible.builtin.copy:
     src: "{{ qbit_compose_file }}"
     dest: "{{ qbit_compose_file }}.pre-ansible"
@@ -36,7 +36,7 @@
 # Vault holds the two WireGuard values, and env.yml writes them to .env before the
 # compose render reads it. It refuses when the write would recreate gluetun. To
 # converge while Vault is sealed, skip it with --skip-tags qbit_env.
-- name: qbit — render .env from Vault
+- name: Qbit — render .env from Vault
   ansible.builtin.import_tasks: env.yml
   tags: [qbit_env]
 
@@ -66,11 +66,11 @@
 #       'http://localhost:8080/api/v2/torrents/info?filter=downloading'
 # An empty list means the restart is free.
 # port-sync's image, built before compose reads it (PET-975).
-- name: qbit — build the port-sync image
+- name: Qbit — build the port-sync image
   ansible.builtin.import_tasks: portsync-image.yml
   tags: [qbit_portsync_image]
 
-- name: qbit — render the compose file
+- name: Qbit — render the compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2
     dest: "{{ qbit_compose_file }}"
@@ -81,11 +81,11 @@
   register: qbit_compose_rendered
 
 # Watchdogs: opt-in, `--tags qbit_watchdog` (PET-975). They never restart the stack.
-- name: qbit — declare the watchdogs
+- name: Qbit — declare the watchdogs
   ansible.builtin.import_tasks: watchdog.yml
   tags: [never, qbit_watchdog]
 
-- name: qbit — stack is up
+- name: Qbit — stack is up
   community.docker.docker_compose_v2:
     project_src: "{{ qbit_dir }}"
     state: present
@@ -94,7 +94,7 @@
 # Runs on every converge, not just on update: this is config state, and the
 # point is to catch a drift nothing else would surface. See PET-297 and the
 # reasoning in defaults/main.yml.
-- name: qbit — converge transfer speed limits
+- name: Qbit — converge transfer speed limits
   when: qbit_speed_limits_enforce | bool
   block:
     # Same in-namespace rule as the update block below — the WebUI is only
@@ -103,7 +103,7 @@
     #
     # Retried because "stack is up" returns as soon as compose is satisfied,
     # which is before qBittorrent's WebUI is answering.
-    - name: qbit — read speed-limit mode
+    - name: Qbit — read speed-limit mode
       ansible.builtin.command:
         argv:
           - docker
@@ -124,7 +124,7 @@
       failed_when: false
       check_mode: false
 
-    - name: qbit — REFUSING to touch speed limits, mode is unreadable
+    - name: Qbit — REFUSING to touch speed limits, mode is unreadable
       ansible.builtin.fail:
         msg: >-
           Could not read the qBittorrent speed-limit mode
@@ -139,7 +139,7 @@
     # qBittorrent has NO "set mode" endpoint — only a toggle. So this has to be
     # conditional on the mode actually reading 1: a blind toggle is not
     # idempotent and would flip a correct config into the broken one every run.
-    - name: qbit — switch off alternative speed limits (turtle mode)
+    - name: Qbit — switch off alternative speed limits (turtle mode)
       ansible.builtin.command:
         argv:
           - docker
@@ -158,7 +158,7 @@
     # Read AFTER the toggle, not before: /transfer/info reports the limits in
     # force for the CURRENT mode, so reading it while alternative mode was still
     # on would compare against the wrong profile entirely.
-    - name: qbit — read current transfer limits
+    - name: Qbit — read current transfer limits
       ansible.builtin.command:
         argv:
           - docker
@@ -174,25 +174,25 @@
       failed_when: false
       check_mode: false
 
-    - name: qbit — REFUSING to touch speed limits, transfer state is unreadable
+    - name: Qbit — REFUSING to touch speed limits, transfer state is unreadable
       ansible.builtin.fail:
         msg: >-
           Could not read /transfer/info (rc={{ qbit_xfer.rc | default('?') }}).
           Refusing to write a limit against unknown state.
       when: not (qbit_xfer.stdout | default('') | trim).startswith('{')
 
-    - name: qbit — parse transfer state
+    - name: Qbit — parse transfer state
       ansible.builtin.set_fact:
         qbit_xfer_json: "{{ qbit_xfer.stdout | from_json }}"
 
-    - name: qbit — resolve current limits
+    - name: Qbit — resolve current limits
       ansible.builtin.set_fact:
         qbit_dl_now: "{{ qbit_xfer_json.dl_rate_limit | default(-1) | int }}"
         qbit_up_now: "{{ qbit_xfer_json.up_rate_limit | default(-1) | int }}"
 
     # Visible in --check, where the command tasks below are skipped rather than
     # reported. Without this a dry run says nothing about the drift it found.
-    - name: qbit — report speed-limit drift
+    - name: Qbit — report speed-limit drift
       ansible.builtin.debug:
         msg: >-
           mode={{ qbit_sl_mode.stdout | trim }}
@@ -202,7 +202,7 @@
           upload {{ qbit_up_now }} -> {{ qbit_up_limit }}
           (0 = unlimited, values in bytes/sec)
 
-    - name: qbit — set global download limit
+    - name: Qbit — set global download limit
       ansible.builtin.command:
         argv:
           - docker
@@ -218,7 +218,7 @@
       when: qbit_dl_now | int != qbit_dl_limit | int
       changed_when: true
 
-    - name: qbit — set global upload limit
+    - name: Qbit — set global upload limit
       ansible.builtin.command:
         argv:
           - docker
@@ -236,7 +236,7 @@
 
 # ------------------------------------------------- incomplete-file extension --
 # Opt-in (PET-732): only `--tags qbit_incomplete_ext` reaches it. See the file.
-- name: qbit — converge incomplete_files_ext
+- name: Qbit — converge incomplete_files_ext
   ansible.builtin.include_tasks:
     file: incomplete-ext.yml
     apply:
@@ -246,7 +246,7 @@
 # ------------------------------------------------------------ version state --
 # `docker compose config --images` is the source of truth for what this stack
 # runs — no hardcoded image list to drift.
-- name: qbit — compare local image digests against the registry
+- name: Qbit — compare local image digests against the registry
   ansible.builtin.script:
     cmd: "image-digests.sh {{ qbit_dir }}"
   register: qbit_digests
@@ -255,11 +255,11 @@
 
 # The verdict is its own file so the test suite can run it on recorded rows.
 # See tasks/digest-verdict.yml and tests/qbit-digest-verdict.yml.
-- name: qbit — decide what the digests mean
+- name: Qbit — decide what the digests mean
   ansible.builtin.include_tasks: digest-verdict.yml
 
 # ------------------------------------------------------------------ upgrade --
-- name: qbit — apply update
+- name: Qbit — apply update
   when:
     - media_update_apply | bool
     - (qbit_outdated_images | default([]) | length) > 0
@@ -270,7 +270,7 @@
     # tries earn an hour-long IP ban), and a
     # host-origin request is SNAT'd to the bridge gateway, outside
     # WebUI\AuthSubnetWhitelist. See docs/GOTCHAS.md.
-    - name: qbit — is anything in the compose project running?
+    - name: Qbit — is anything in the compose project running?
       ansible.builtin.command:
         argv: [docker, compose, --project-directory, "{{ qbit_dir }}", ps, -q, --status, running]
       register: qbit_ps
@@ -278,7 +278,7 @@
       failed_when: false
       check_mode: false
 
-    - name: qbit — count active transfers (in-namespace, no auth needed)
+    - name: Qbit — count active transfers (in-namespace, no auth needed)
       ansible.builtin.command:
         argv:
           - docker
@@ -297,7 +297,7 @@
 
     # The three tasks that turn those two registers into a verdict live in
     # guard.yml, where a test can reach them without a running qBittorrent.
-    - name: qbit — classify the update guard
+    - name: Qbit — classify the update guard
       ansible.builtin.include_tasks: guard.yml
 
     # Pull ONLY the services actually behind, one at a time.
@@ -309,7 +309,7 @@
     # per-service keeps a throttled-but-current image from blocking an
     # unthrottled-and-stale one, and avoids spending rate-limit budget on
     # images we already know are up to date.
-    - name: qbit — pull the outdated images
+    - name: Qbit — pull the outdated images
       ansible.builtin.command:
         cmd: "docker compose pull {{ item }}"
         chdir: "{{ qbit_dir }}"
@@ -323,7 +323,7 @@
       # second clause, deliberately.
       when: qbit_active_count | int == 0 or (qbit_update_force | bool)
 
-    - name: qbit — note which pulls failed
+    - name: Qbit — note which pulls failed
       ansible.builtin.set_fact:
         qbit_failed_pulls: >-
           {{ (qbit_pulls.results | default([]))
@@ -331,7 +331,7 @@
              | selectattr('rc', 'defined') | selectattr('rc', 'ne', 0)
              | map(attribute='item') | list }}
 
-    - name: qbit — resolve which services to recreate
+    - name: Qbit — resolve which services to recreate
       ansible.builtin.set_fact:
         qbit_to_recreate: >-
           {{ (qbit_outdated_services | default([]))
@@ -344,7 +344,7 @@
     # must bring its dependents with it — `--no-deps` is exactly wrong there.
     # For any other service, `--no-deps` is right: it avoids dropping the VPN
     # tunnel just to restart qbittorrent.
-    - name: qbit — recreate gluetun together with its dependents
+    - name: Qbit — recreate gluetun together with its dependents
       ansible.builtin.command:
         cmd: docker compose up -d --force-recreate
         chdir: "{{ qbit_dir }}"
@@ -352,7 +352,7 @@
       register: qbit_recreated_all
       changed_when: true
 
-    - name: qbit — recreate the other updated services in isolation
+    - name: Qbit — recreate the other updated services in isolation
       ansible.builtin.command:
         cmd: "docker compose up -d --no-deps {{ item }}"
         chdir: "{{ qbit_dir }}"
@@ -361,7 +361,7 @@
       register: qbit_recreated_svcs
       changed_when: true
 
-    - name: qbit — set the recreate flag for the verification steps
+    - name: Qbit — set the recreate flag for the verification steps
       ansible.builtin.set_fact:
         qbit_recreated:
           changed: >-
@@ -372,7 +372,7 @@
     # A pull that fails is a real outcome, not a crash: the service keeps running
     # its current image. Surface it loudly, but don't fail the play and abandon
     # the services that DID update.
-    - name: qbit — report images that could not be pulled
+    - name: Qbit — report images that could not be pulled
       ansible.builtin.debug:
         msg: >-
           COULD NOT PULL: {{ qbit_failed_pulls | join(', ') }} — these services
@@ -384,7 +384,7 @@
     # gluetun must come back healthy or qBittorrent has no network at all — it
     # shares gluetun's namespace. An unhealthy gluetun is a hard failure, not a
     # warning.
-    - name: qbit — wait for gluetun and qbittorrent to report healthy
+    - name: Qbit — wait for gluetun and qbittorrent to report healthy
       ansible.builtin.command:
         cmd: docker inspect --format={{ '{{' }}.State.Health.Status{{ '}}' }} {{ item }}
       register: qbit_health
@@ -395,17 +395,19 @@
       loop:
         - gluetun
         - qbittorrent
-      when: qbit_recreated.changed | default(false)
+      # Suppressed on purpose: the follow-up runs in order with the tasks around it, and a handler would fire at the end of the play.
+      when: qbit_recreated.changed | default(false)  # noqa: no-handler
 
-    - name: qbit — confirm the VPN tunnel still holds a public IP
+    - name: Qbit — confirm the VPN tunnel still holds a public IP
       ansible.builtin.command:
         cmd: docker exec gluetun wget -qO- -T 10 https://ipinfo.io/ip
       register: qbit_vpn_ip
       changed_when: false
       failed_when: qbit_vpn_ip.rc != 0 or (qbit_vpn_ip.stdout | trim | length) == 0
-      when: qbit_recreated.changed | default(false)
+      # Suppressed on purpose: the follow-up runs in order with the tasks around it, and a handler would fire at the end of the play.
+      when: qbit_recreated.changed | default(false)  # noqa: no-handler
 
-    - name: qbit — record post-update state
+    - name: Qbit — record post-update state
       ansible.builtin.set_fact:
         media_update_report: "{{ media_update_report | combine({
           'available': ((qbit_failed_pulls | default([]) | length) ~ ' behind')
@@ -415,4 +417,5 @@
           'note': ('VPN egress ' ~ (qbit_vpn_ip.stdout | default('?') | trim))
                   ~ ((' | COULD NOT PULL: ' ~ (qbit_failed_pulls | join(', ')))
                      if (qbit_failed_pulls | default([]) | length) > 0 else '') }) }}"
-      when: qbit_recreated.changed | default(false)
+      # Suppressed on purpose: the follow-up runs in order with the tasks around it, and a handler would fire at the end of the play.
+      when: qbit_recreated.changed | default(false)  # noqa: no-handler

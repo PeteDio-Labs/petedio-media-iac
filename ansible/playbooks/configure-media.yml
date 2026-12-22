@@ -17,6 +17,7 @@
 # unsealed Vault and the `ansible` AppRole files. To converge without them, pass
 # --skip-tags qbit_env.
 ---
-- ansible.builtin.import_playbook: media-roles.yml
+- name: Converge media configuration without updating
+  ansible.builtin.import_playbook: media-roles.yml
   vars:
     media_update_apply: false

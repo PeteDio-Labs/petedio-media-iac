@@ -14,7 +14,7 @@
 # ------------------------------------------------------------ the arr keys --
 # Delegated to each app's own host. The key goes into a fact and into Bazarr's
 # settings, never into a log.
-- name: bazarr config — read the Sonarr and Radarr config.xml
+- name: Bazarr config — read the Sonarr and Radarr config.xml
   ansible.builtin.slurp:
     src: "{{ item.value.config_dir }}/config.xml"
   delegate_to: "{{ item.key }}"
@@ -25,7 +25,7 @@
   check_mode: false
   no_log: true
 
-- name: bazarr config — extract the Sonarr and Radarr API keys
+- name: Bazarr config — extract the Sonarr and Radarr API keys
   ansible.builtin.set_fact:
     bazarr_arr_key:
       sonarr: >-
@@ -36,22 +36,22 @@
             | b64decode | regex_search('<ApiKey>([^<]+)</ApiKey>', '\1') | default([''], true) | first) }}
   no_log: true
 
-- name: bazarr config — fail when a key is unusable
+- name: Bazarr config — fail when a key is unusable
   ansible.builtin.assert:
     that:
       - bazarr_arr_key.sonarr | length > 10
       - bazarr_arr_key.radarr | length > 10
     fail_msg: "No usable ApiKey in the Sonarr or Radarr config.xml."
 
-- name: bazarr config — read the OpenSubtitles.com login
+- name: Bazarr config — read the OpenSubtitles.com login
   ansible.builtin.include_tasks: vault.yml
 
 # ------------------------------------------------------------------ compare --
-- name: bazarr config — compare the declared config with Bazarr
+- name: Bazarr config — compare the declared config with Bazarr
   ansible.builtin.include_tasks: drift.yml
 
 # Names only, never values. changed_when makes a --check run report drift as changed.
-- name: bazarr config — report the drift
+- name: Bazarr config — report the drift
   ansible.builtin.debug:
     msg: >-
       {{ 'Differs from the declared config: ' ~ (bazarr_drift | join(', '))
@@ -61,7 +61,7 @@
 # ------------------------------------------------------------------- write --
 # The full declared state goes in whenever any of it differs. Bazarr applies a post as
 # one save, and a partial post would still need the same keys read back.
-- name: bazarr config — start the request body
+- name: Bazarr config — start the request body
   ansible.builtin.set_fact:
     bazarr_post_body:
       languages-enabled: "{{ (bazarr_languages_enabled + [bazarr_language]) | unique | list }}"
@@ -69,7 +69,7 @@
   no_log: true
   when: bazarr_drift | length > 0
 
-- name: bazarr config — add the settings to the request body
+- name: Bazarr config — add the settings to the request body
   ansible.builtin.set_fact:
     bazarr_post_body: >-
       {{ bazarr_post_body | combine({
@@ -81,7 +81,7 @@
   no_log: true
   when: bazarr_drift | length > 0
 
-- name: bazarr config — write the settings
+- name: Bazarr config — write the settings
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/settings"
     method: POST
@@ -96,7 +96,7 @@
   when: bazarr_drift | length > 0
 
 # Some settings restart Bazarr's workers, so wait for the API before the read-back.
-- name: bazarr config — wait for the API after the write
+- name: Bazarr config — wait for the API after the write
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/status"
     headers:
@@ -115,13 +115,13 @@
 # ------------------------------------------------------------------ verify --
 # A POST that returned 200 proves nothing about what Bazarr stored. Read it back and
 # run the same comparison. A name in the list means the write did not take.
-- name: bazarr config — read back and compare
+- name: Bazarr config — read back and compare
   ansible.builtin.include_tasks: drift.yml
   when:
     - bazarr_drift | length > 0
     - not ansible_check_mode
 
-- name: bazarr config — fail when the write did not take
+- name: Bazarr config — fail when the write did not take
   ansible.builtin.assert:
     that: bazarr_drift | length == 0
     fail_msg: >-
@@ -134,7 +134,7 @@
 # an empty health list right after a write only means Bazarr has not tried Sonarr or Radarr
 # yet, and a wrong API key would pass it. The first sync can take minutes. Set
 # bazarr_allow_empty_library to true only for a library that is empty on purpose.
-- name: bazarr config — wait for Bazarr to list the series and movies
+- name: Bazarr config — wait for Bazarr to list the series and movies
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/{{ item }}?start=0&length=1"
     headers:
@@ -153,14 +153,14 @@
   check_mode: false
   no_log: true
 
-- name: bazarr config — total the series and movies
+- name: Bazarr config — total the series and movies
   ansible.builtin.set_fact:
     bazarr_series_total: >-
       {{ (bazarr_counts.results | selectattr('item', 'equalto', 'series') | first).json.total | default(0) | int }}
     bazarr_movies_total: >-
       {{ (bazarr_counts.results | selectattr('item', 'equalto', 'movies') | first).json.total | default(0) | int }}
 
-- name: bazarr config — fail when Bazarr lists nothing
+- name: Bazarr config — fail when Bazarr lists nothing
   ansible.builtin.assert:
     that: >-
       bazarr_allow_empty_library | bool
@@ -174,7 +174,7 @@
 
 # Bazarr names a failed Sonarr or Radarr connection in /api/system/health. Read it after
 # the library lists, so an empty list now means the connections were tried.
-- name: bazarr config — read Bazarr's health
+- name: Bazarr config — read Bazarr's health
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/health"
     headers:
@@ -187,14 +187,14 @@
   check_mode: false
   no_log: true
 
-- name: bazarr config — fail when the health read failed
+- name: Bazarr config — fail when the health read failed
   ansible.builtin.fail:
     msg: >-
       /api/system/health on {{ inventory_hostname }} answered {{ bazarr_health.status | default('nothing') }}.
       The connection check examined nothing.
   when: bazarr_health.status | default(0) != 200
 
-- name: bazarr config — fail when Sonarr or Radarr is not connected
+- name: Bazarr config — fail when Sonarr or Radarr is not connected
   ansible.builtin.assert:
     that: >-
       bazarr_health.json.data | default([])
@@ -210,7 +210,7 @@
 # server, and a missing name would fail quietly at the first subtitle (PET-863).
 # no_log hides the API key, so any status is accepted here and the assert below explains
 # the failure: a stale sign-in answers 500 rather than an empty list.
-- name: bazarr config — read the Plex libraries through Bazarr
+- name: Bazarr config — read the Plex libraries through Bazarr
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/plex/oauth/libraries"
     headers:
@@ -224,7 +224,7 @@
   no_log: true
 
 # Names are checked with their type, so a movie library listed as a series library fails.
-- name: bazarr config — fail when Bazarr cannot see the declared Plex libraries
+- name: Bazarr config — fail when Bazarr cannot see the declared Plex libraries
   ansible.builtin.assert:
     that: bazarr_plex_missing | length == 0
     fail_msg: >-

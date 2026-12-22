@@ -126,7 +126,7 @@
 
     - name: Stop Plex through the in-use guard
       ansible.builtin.include_role:
-        name: media-lifecycle
+        name: Media-lifecycle
 
     - name: Read whether Plex stopped
       ansible.builtin.command:
@@ -196,7 +196,7 @@
 
     - name: Stop and disable the destination's fresh install
       ansible.builtin.systemd_service:
-        name: plexmediaserver
+        name: Plexmediaserver
         enabled: false
         state: stopped
 
@@ -311,7 +311,7 @@
 
     - name: Start Plex with the moved identity
       ansible.builtin.systemd_service:
-        name: plexmediaserver
+        name: Plexmediaserver
         enabled: true
         state: started
       when: not ansible_check_mode

@@ -5,14 +5,14 @@
 # is instant. Use stack-power.yml when you want the containers themselves off to
 # reclaim RAM on their node — which is two nodes now, not one (PET-334).
 ---
-- name: "{{ inventory_hostname }} — check whether it is in use before stopping"
+- name: "Check whether it is in use before stopping — {{ inventory_hostname }}"
   when:
     - media_lifecycle_state == 'stopped'
     - not (media_lifecycle_force | bool)
   block:
     # Keyed on the host's own `media_in_use_probe`, never on a list of hostnames
     # kept here — see defaults/main.yml for what that list cost (PET-447).
-    - name: "{{ inventory_hostname }} — probe in-use signal"
+    - name: "Probe in-use signal — {{ inventory_hostname }}"
       ansible.builtin.include_tasks: "in-use-{{ media_in_use_probe }}.yml"
       when: (media_in_use_probe | default('') | trim) != ''
 
@@ -27,7 +27,7 @@
 # killed a live transcode because it could not tell) is the kind of thing you
 # find out about hours later. media_lifecycle_force=true bypasses the guard
 # entirely, which is what that override is for.
-- name: "{{ inventory_hostname }} — REFUSING to stop: in-use state is unknown"
+- name: "REFUSING to stop: in-use state is unknown — {{ inventory_hostname }}"
   ansible.builtin.fail:
     msg: >-
       {{ inventory_hostname }}: {{ media_in_use_reason }}.
@@ -42,7 +42,7 @@
 # `== 'idle'` rather than `not in-use`: with force=true the guard never runs, so
 # the fact keeps its 'idle' default and the stop proceeds — while an unmeasured
 # host without force has already failed above.
-- name: "{{ inventory_hostname }} — stop the systemd service"
+- name: "Stop the systemd service — {{ inventory_hostname }}"
   ansible.builtin.systemd_service:
     name: "{{ media_service_unit }}"
     state: stopped
@@ -51,7 +51,7 @@
     - media_service_kind == 'systemd'
     - media_in_use_state == 'idle'
 
-- name: "{{ inventory_hostname }} — stop the compose project"
+- name: "Stop the compose project — {{ inventory_hostname }}"
   community.docker.docker_compose_v2:
     project_src: "{{ qbit_dir }}"
     state: stopped
@@ -60,7 +60,7 @@
     - media_service_kind == 'compose'
     - media_in_use_state == 'idle'
 
-- name: "{{ inventory_hostname }} — SKIPPED, still in use"
+- name: "SKIPPED, still in use — {{ inventory_hostname }}"
   ansible.builtin.debug:
     msg: >-
       {{ inventory_hostname }} left running: {{ media_in_use_reason }}.
@@ -70,7 +70,7 @@
     - media_in_use_state == 'in-use'
 
 # ------------------------------------------------------------------ start --
-- name: "{{ inventory_hostname }} — start the systemd service"
+- name: "Start the systemd service — {{ inventory_hostname }}"
   ansible.builtin.systemd_service:
     name: "{{ media_service_unit }}"
     state: started
@@ -79,7 +79,7 @@
     - media_lifecycle_state == 'started'
     - media_service_kind == 'systemd'
 
-- name: "{{ inventory_hostname }} — start the compose project"
+- name: "Start the compose project — {{ inventory_hostname }}"
   community.docker.docker_compose_v2:
     project_src: "{{ qbit_dir }}"
     state: present
@@ -91,7 +91,7 @@
 # take seconds (Plex) to a minute (Lidarr's DB migration) before they serve.
 # The port check is what makes stack-up.yml's ordering meaningful: prowlarr is
 # genuinely ready before sonarr starts asking it for indexers.
-- name: "{{ inventory_hostname }} — wait for port {{ media_health_port }} to serve"
+- name: "Wait for the health port to serve — {{ inventory_hostname }}"
   ansible.builtin.wait_for:
     host: 127.0.0.1
     port: "{{ media_health_port }}"

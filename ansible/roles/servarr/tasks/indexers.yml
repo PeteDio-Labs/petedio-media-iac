@@ -22,7 +22,7 @@
 # out which declared ones drift (tasks/indexer-drift.yml), and PUT each of those
 # back as the full object Prowlarr returned, changed only where it differs.
 ---
-- name: "{{ servarr_app }} — read the indexer list"
+- name: "Read the indexer list — {{ servarr_app }}"
   ansible.builtin.uri:
     url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/indexer"
     headers:
@@ -34,17 +34,17 @@
   check_mode: false
   no_log: true
 
-- name: "{{ servarr_app }} — keep the live indexer list"
+- name: "Keep the live indexer list — {{ servarr_app }}"
   ansible.builtin.set_fact:
     servarr_indexers_live: "{{ servarr_indexer_get.json }}"
   no_log: true
 
-- name: "{{ servarr_app }} — work out which declared indexers drift"
+- name: "Work out which declared indexers drift — {{ servarr_app }}"
   ansible.builtin.include_tasks: indexer-drift.yml
 
 # Names and values only. The objects themselves can hold a private tracker's
 # login, so the report never prints one.
-- name: "{{ servarr_app }} — report indexer drift"
+- name: "Report indexer drift — {{ servarr_app }}"
   ansible.builtin.debug:
     msg: >-
       {{ servarr_indexer_drift if servarr_indexer_drift | length > 0
@@ -53,7 +53,7 @@
 # PUT runs Prowlarr's connection test for an enabled indexer and refuses the save
 # when the test fails. That refusal fails this task, which is the loud result you
 # want: an indexer that cannot answer should not be quietly re-enabled.
-- name: "{{ servarr_app }} — write each drifting indexer"
+- name: "Write each drifting indexer — {{ servarr_app }}"
   ansible.builtin.uri:
     url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/indexer/{{ servarr_put.id }}"
     method: PUT

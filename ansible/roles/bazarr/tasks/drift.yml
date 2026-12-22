@@ -9,7 +9,7 @@
 # config.yml includes this twice, before the write and after it, so the read-back that
 # proves the write is the same comparison that found the drift.
 ---
-- name: bazarr drift — read the settings
+- name: Bazarr drift — read the settings
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/settings"
     headers:
@@ -21,7 +21,7 @@
   check_mode: false
   no_log: true
 
-- name: bazarr drift — read the language profiles
+- name: Bazarr drift — read the language profiles
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/languages/profiles"
     headers:
@@ -33,7 +33,7 @@
   check_mode: false
   no_log: true
 
-- name: bazarr drift — read the languages
+- name: Bazarr drift — read the languages
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/languages"
     headers:
@@ -50,7 +50,7 @@
 # profile settings never point at a number that changed.
   no_log: true
 
-- name: bazarr drift — resolve the profile
+- name: Bazarr drift — resolve the profile
   ansible.builtin.set_fact:
     bazarr_profile_cur: >-
       {{ bazarr_profiles_cur.json | selectattr('name', 'equalto', bazarr_profile_name) | list | first | default({}) }}
@@ -60,7 +60,7 @@
 # Bazarr 1.6 reads audio_exclude and audio_only_include on every item and raises
 # KeyError when one is missing, which kills the Sonarr sync at the first episode
 # (PET-852). So an item without both keys is drift, and the role rewrites it.
-- name: bazarr drift — build the declared profile
+- name: Bazarr drift — build the declared profile
   ansible.builtin.set_fact:
     bazarr_profile_id: "{{ bazarr_profile_cur.profileId | default(bazarr_profile_next_id) | int }}"
     bazarr_profile_ok: >-
@@ -71,7 +71,7 @@
          and (bazarr_profile_cur['items'] | map(attribute='audio_exclude', default='') | map('string') | unique | list) == ['False']
          and (bazarr_profile_cur['items'] | map(attribute='audio_only_include', default='') | map('string') | unique | list) == ['False'] }}
 
-- name: bazarr drift — build the profile list to write
+- name: Bazarr drift — build the profile list to write
   ansible.builtin.set_fact:
     bazarr_profiles_new: >-
       {{ (bazarr_profiles_cur.json | rejectattr('name', 'equalto', bazarr_profile_name) | list)
@@ -88,14 +88,14 @@
               'tag': none
             }] }}
 
-- name: bazarr drift — find the enabled languages
+- name: Bazarr drift — find the enabled languages
   ansible.builtin.set_fact:
     bazarr_languages_enabled: >-
       {{ bazarr_languages_cur.json | selectattr('enabled', 'equalto', true) | map(attribute='code2') | list }}
 
 # ----------------------------------------------------------------- settings --
 # Keys are `<section>-<setting>`, the names Bazarr's settings form posts.
-- name: bazarr drift — declare the settings
+- name: Bazarr drift — declare the settings
   ansible.builtin.set_fact:
     bazarr_desired:
       general-use_sonarr: true
@@ -129,11 +129,11 @@
 # Lists compare as sorted strings and everything else as lower-case text, so `true`,
 # "True" and "true" are one value. A key Bazarr does not return reads as '' and counts
 # as drift: that is a key this role cannot confirm, not one it can skip.
-- name: bazarr drift — start with no drift
+- name: Bazarr drift — start with no drift
   ansible.builtin.set_fact:
     bazarr_drift: []
 
-- name: bazarr drift — find the settings that differ
+- name: Bazarr drift — find the settings that differ
   ansible.builtin.set_fact:
     bazarr_drift: "{{ bazarr_drift | default([]) + [item.key] }}"
   vars:
@@ -150,7 +150,7 @@
         else (item.value | string | lower))
   no_log: true
 
-- name: bazarr drift — add the profile and the language
+- name: Bazarr drift — add the profile and the language
   ansible.builtin.set_fact:
     bazarr_drift: >-
       {{ bazarr_drift

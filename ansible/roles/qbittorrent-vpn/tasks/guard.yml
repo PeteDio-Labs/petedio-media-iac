@@ -17,7 +17,7 @@
 #
 # A stopped stack is 0, not -1: nothing can be downloading when nothing is
 # running, and an update against a down stack is a normal thing to want.
-- name: qbit — resolve active download count
+- name: Qbit — resolve active download count
   ansible.builtin.set_fact:
     qbit_active_count: >-
       {{ 0
@@ -27,7 +27,7 @@
                    and (qbit_active.stdout | default('') | trim).startswith('['))
                else -1) }}
 
-- name: qbit — REFUSING to update, transfer state is unknown
+- name: Qbit — REFUSING to update, transfer state is unknown
   ansible.builtin.fail:
     msg: >-
       Could not read the qBittorrent API (rc={{ qbit_active.rc | default('?') }},
@@ -38,7 +38,7 @@
     - qbit_active_count | int < 0
     - not (qbit_update_force | bool)
 
-- name: qbit — skip update, downloads in flight
+- name: Qbit — skip update, downloads in flight
   ansible.builtin.debug:
     msg: >-
       SKIPPED: {{ qbit_active_count }} torrent(s) downloading.

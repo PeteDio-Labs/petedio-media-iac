@@ -132,7 +132,7 @@
     # assertion above proved the live data directory carries no moved identity.
     - name: Unmask, enable and start Plex on a clean data directory
       ansible.builtin.systemd_service:
-        name: plexmediaserver
+        name: Plexmediaserver
         masked: false
         enabled: true
         state: started
