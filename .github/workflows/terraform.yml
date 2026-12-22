@@ -49,8 +49,8 @@ on:
   # applying by hand is the thing the whole workflow exists to prevent.
   workflow_dispatch: {}
 
-# Serialize media-iac runs: the MinIO state backend has no locking (backend.tf), so concurrent
-# applies racing the same state file is a footgun. cancel-in-progress: false queues instead of
+# Serialize media-iac runs: the state backend locks with an S3-native lockfile (backend.tf), and this
+# group queues runs before they reach that lock, so a second run waits instead of failing. cancel-in-progress: false queues instead of
 # killing a mid-flight apply. (Repo-scoped group — independent of petedio-iac's tf-homelab.)
 concurrency:
   group: tf-media

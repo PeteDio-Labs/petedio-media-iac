@@ -1,5 +1,7 @@
 # Media dashboard — API capability review
 
+> **Status: historical.** petedio-media-control (tracerr) shipped the design; the `ansible-media.yml` workflow named below was never built. Kept for the reasoning behind each API finding.
+
 **Status:** review re-grounded against the post-rack-2.0 cluster on **2026-09-06**
 (PET-354). The design is confirmed and Phase 0 is unblocked; build work is tracked
 in the three sprint items PET-354 hands off to.

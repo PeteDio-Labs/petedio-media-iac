@@ -241,7 +241,7 @@ library names. The Plex sign-in is OAuth, which Pedro makes once in Bazarr under
 - **Terraform** for the LXCs; **Ansible** for host/service config. SSH: Proxmox
   host hop = `id_ed25519_proxmox_pedro`; into the LXCs = `id_ed25519_ansible`.
 - State in MinIO (`.221`, bucket `tfstate`, key `media/terraform.tfstate`).
-  **No locking** — single operator, never concurrent applies. CI serializes on a
+  **Locking:** S3-native `use_lockfile` since the tune-up (matches petedio-iac); never run concurrent applies anyway. CI serializes on a
   `tf-media` concurrency group.
 - Scripts are kept **bash 3.2-compatible** — `/usr/bin/env bash` on the Mac these
   run from is 3.2.57, so no `declare -A`, no `mapfile`, no `${var,,}`.
