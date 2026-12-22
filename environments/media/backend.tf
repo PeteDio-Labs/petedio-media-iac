@@ -2,8 +2,10 @@
 # `tfstate`, versioning on) but under a SEPARATE key — `media/terraform.tfstate`
 # — so the media stack's state is isolated from petedio-iac's homelab state.
 #
-# Locking is NOT implemented (MinIO doesn't speak DynamoDB). Single operator;
-# bucket versioning is the safety net. Never run concurrent applies (local + CI).
+# Locking: S3-native lockfile (use_lockfile, Terraform >= 1.10), the same as petedio-iac.
+# A conditional PUT writes a .tflock object next to the state key, so a second apply fails
+# instead of racing. Bucket versioning remains the recovery net. A local workdir needs a
+# one-time `terraform init -reconfigure` after this setting lands.
 #
 # Credentials come from env vars AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
 # (locally) or the runner's Vault-OIDC step in CI. Never put them inline here.
@@ -20,5 +22,6 @@ terraform {
     skip_region_validation      = true
     skip_requesting_account_id  = true
     use_path_style              = true
+    use_lockfile                = true # S3-native state lock
   }
 }
