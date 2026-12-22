@@ -62,7 +62,7 @@
   roles:
     - seerr
 
-- name: qBittorrent + Gluetun stack
+- name: QBittorrent + Gluetun stack
   hosts: qbittorrent-vpn
   gather_facts: false
   roles:
@@ -76,7 +76,8 @@
   gather_facts: false
   tasks:
     - name: Render the media stack update report
-      run_once: true
+      # Suppressed on purpose: the play runs the default linear strategy, so run_once picks the first host.
+      run_once: true  # noqa: run-once[task]
       delegate_to: localhost
       become: false
       ansible.builtin.debug:
@@ -88,7 +89,8 @@
     # controller, never host state, so it reports no change: a read-only check that
     # says changed=1 is a defect report, and this must not be one.
     - name: Write the report for the caller
-      run_once: true
+      # Suppressed on purpose: the play runs the default linear strategy, so run_once picks the first host.
+      run_once: true  # noqa: run-once[task]
       delegate_to: localhost
       become: false
       check_mode: false

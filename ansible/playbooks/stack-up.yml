@@ -67,7 +67,8 @@
   gather_facts: false
   tasks:
     - name: Read host egress IP
-      ansible.builtin.command: curl -s -m 15 https://ipinfo.io/ip
+      # Suppressed on purpose: the task reads the host's own egress or unit state exactly as the command prints it.
+      ansible.builtin.command: curl -s -m 15 https://ipinfo.io/ip  # noqa: command-instead-of-module
       register: stack_host_ip
       changed_when: false
 
@@ -95,7 +96,8 @@
   gather_facts: false
   tasks:
     - name: Summarise
-      run_once: true
+      # Suppressed on purpose: the play runs the default linear strategy, so run_once picks the first host.
+      run_once: true  # noqa: run-once[task]
       delegate_to: localhost
       become: false
       ansible.builtin.debug:

@@ -5,26 +5,26 @@
 # and the later hand-upgrade never touched it. Trusting the marker would report a
 # two-release-stale version forever.
 ---
-- name: seerr — service enabled and running
+- name: Seerr — service enabled and running
   ansible.builtin.systemd_service:
     name: "{{ seerr_service }}"
     enabled: true
     state: started
 
 # ------------------------------------------------------------ version state --
-- name: seerr — read installed package.json
+- name: Seerr — read installed package.json
   ansible.builtin.slurp:
     src: "{{ seerr_dir }}/package.json"
   register: seerr_pkg_raw
   check_mode: false
 
-- name: seerr — resolve installed version
+- name: Seerr — resolve installed version
   ansible.builtin.set_fact:
     seerr_current: "{{ (seerr_pkg_raw.content | b64decode | from_json).version | default('unknown') }}"
 
 # Queried from the control node (the LXC has egress, but there is no reason to
 # make the container talk to GitHub just to answer a version question).
-- name: seerr — query latest release
+- name: Seerr — query latest release
   ansible.builtin.uri:
     url: "https://api.github.com/repos/{{ seerr_repo }}/releases/latest"
     return_content: true
@@ -35,11 +35,12 @@
   changed_when: false
   check_mode: false
 
-- name: seerr — resolve latest version
+- name: Seerr — resolve latest version
   ansible.builtin.set_fact:
     seerr_latest: "{{ seerr_release.json.tag_name | default('') | regex_replace('^v', '') }}"
 
-- name: seerr — record update report
+# Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+- name: Seerr — record update report  # noqa: var-naming[no-role-prefix]
   ansible.builtin.set_fact:
     media_update_report:
       service: seerr
@@ -60,7 +61,7 @@
 # config/ and node_modules/ are MOVED (not copied) into the new tree: config is
 # the only irreplaceable state, and reusing node_modules saves a full cold
 # install (pnpm reconciles it against the new lockfile anyway).
-- name: seerr — apply update
+- name: Seerr — apply update
   when:
     - media_update_apply | bool
     - seerr_update_enabled | bool
@@ -70,12 +71,12 @@
     seerr_new: "/opt/seerr-{{ seerr_latest }}"
     seerr_old: "/opt/seerr.old-{{ seerr_current }}"
   block:
-    - name: seerr — gather mount facts for the space check
+    - name: Seerr — gather mount facts for the space check
       ansible.builtin.setup:
         filter: mounts
       check_mode: false
 
-    - name: seerr — require {{ seerr_min_free_mb }}MB free
+    - name: "Seerr — require this many MB free: {{ seerr_min_free_mb }}"
       ansible.builtin.assert:
         that:
           - >-
@@ -90,21 +91,22 @@
 
     # Belt and braces on top of the swap: config is small (a few MB) and is the
     # only thing a rollback cannot reconstruct.
-    - name: seerr — back up config
+    - name: Seerr — back up config
       community.general.archive:
         path: "{{ seerr_config_dir }}"
         dest: "/root/seerr-config-{{ seerr_current }}-pre-{{ seerr_latest }}.tgz"
         format: gz
         force_archive: true
+        mode: "0600"
 
-    - name: seerr — fetch and extract source for v{{ seerr_latest }}
+    - name: Seerr — fetch and extract source for v{{ seerr_latest }}
       ansible.builtin.unarchive:
         src: "https://github.com/{{ seerr_repo }}/archive/refs/tags/v{{ seerr_latest }}.tar.gz"
         dest: /opt
         remote_src: true
         creates: "{{ seerr_new }}"
 
-    - name: seerr — stop the service for the swap
+    - name: Seerr — stop the service for the swap
       ansible.builtin.systemd_service:
         name: "{{ seerr_service }}"
         state: stopped
@@ -117,24 +119,24 @@
     # it ran — hence the explicit removal, the `removes:` guard on the move
     # (which asserts the SOURCE exists rather than that the target does not),
     # and the database assertion below.
-    - name: seerr — remove the config directory shipped inside the source tarball
+    - name: Seerr — remove the config directory shipped inside the source tarball
       ansible.builtin.file:
         path: "{{ seerr_new }}/config"
         state: absent
 
-    - name: seerr — carry the LIVE config into the new tree
+    - name: Seerr — carry the LIVE config into the new tree
       ansible.builtin.command:
         cmd: "mv {{ seerr_config_dir }} {{ seerr_new }}/config"
         removes: "{{ seerr_config_dir }}"
 
-    - name: seerr — verify the live database came across
+    - name: Seerr — verify the live database came across
       ansible.builtin.stat:
         path: "{{ seerr_new }}/config/db/db.sqlite3"
       register: seerr_db_moved
 
     # A freshly initialised sqlite file is a single 4096-byte page. Anything at
     # or below that is a new database, not the live one.
-    - name: seerr — refuse to continue without the live database
+    - name: Seerr — refuse to continue without the live database
       ansible.builtin.assert:
         that:
           - seerr_db_moved.stat.exists
@@ -147,23 +149,23 @@
           {{ seerr_dir }} and config is backed up to
           /root/seerr-config-{{ seerr_current }}-pre-{{ seerr_latest }}.tgz.
 
-    - name: seerr — carry node_modules into the new tree
+    - name: Seerr — carry node_modules into the new tree
       ansible.builtin.command:
         cmd: "mv {{ seerr_dir }}/node_modules {{ seerr_new }}/node_modules"
         creates: "{{ seerr_new }}/node_modules"
         removes: "{{ seerr_dir }}/node_modules"
 
-    - name: seerr — move the old tree aside
+    - name: Seerr — move the old tree aside
       ansible.builtin.command:
         cmd: "mv {{ seerr_dir }} {{ seerr_old }}"
         creates: "{{ seerr_old }}"
 
-    - name: seerr — activate the new tree
+    - name: Seerr — activate the new tree
       ansible.builtin.command:
         cmd: "mv {{ seerr_new }} {{ seerr_dir }}"
         creates: "{{ seerr_dir }}"
 
-    - name: seerr — install dependencies
+    - name: Seerr — install dependencies
       ansible.builtin.command:
         cmd: pnpm install --frozen-lockfile
         chdir: "{{ seerr_dir }}"
@@ -172,7 +174,7 @@
       changed_when: true
       timeout: "{{ seerr_build_timeout }}"
 
-    - name: seerr — build
+    - name: Seerr — build
       ansible.builtin.command:
         cmd: pnpm build
         chdir: "{{ seerr_dir }}"
@@ -181,12 +183,12 @@
       changed_when: true
       timeout: "{{ seerr_build_timeout }}"
 
-    - name: seerr — start the service
+    - name: Seerr — start the service
       ansible.builtin.systemd_service:
         name: "{{ seerr_service }}"
         state: started
 
-    - name: seerr — wait for it to answer on the new build
+    - name: Seerr — wait for it to answer on the new build
       ansible.builtin.uri:
         url: "http://127.0.0.1:{{ seerr_port }}/api/v1/status"
         timeout: 15
@@ -201,7 +203,7 @@
     # "Answers 200" is NOT proof of a good upgrade — seerr answers 200 perfectly
     # happily on a brand-new empty database. Assert the real data is being
     # served before the old tree is thrown away.
-    - name: seerr — count rows in the served database
+    - name: Seerr — count rows in the served database
       ansible.builtin.command:
         cmd: >-
           python3 -c "import sqlite3;print(sqlite3.connect('{{ seerr_dir }}/config/db/db.sqlite3')
@@ -209,7 +211,7 @@
       register: seerr_row_count
       changed_when: false
 
-    - name: seerr — refuse to discard the old tree unless real data is present
+    - name: Seerr — refuse to discard the old tree unless real data is present
       ansible.builtin.assert:
         that:
           - (seerr_row_count.stdout | trim | int) > 0
@@ -221,49 +223,46 @@
         success_msg: >-
           seerr is serving {{ seerr_row_count.stdout | trim }} media requests.
 
-    - name: seerr — drop the superseded tree
+    - name: Seerr — drop the superseded tree
       ansible.builtin.file:
         path: "{{ seerr_old }}"
         state: absent
 
-    - name: seerr — refresh the stale version marker
+    - name: Seerr — refresh the stale version marker
       ansible.builtin.copy:
         content: "{{ seerr_latest }}\n"
         dest: /root/.seerr
         mode: "0644"
 
-    - name: seerr — record post-update version
+    # Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+    - name: Seerr — record post-update version  # noqa: var-naming[no-role-prefix]
       ansible.builtin.set_fact:
-        media_update_report: "{{ media_update_report | combine({
-          'current': seerr_latest,
-          'available': '',
-          'update_available': false,
-          'updated': true,
-          'note': '' }) }}"
+        media_update_report: "{{ media_update_report | combine({'current': seerr_latest, 'available': '',
+          'update_available': false, 'updated': true, 'note': ''}) }}"
 
   # ------------------------------------------------------------- rollback --
   # Only meaningful if the swap already happened; `removes:` makes each step a
   # no-op otherwise, so this is safe whether we failed at download or at build.
   rescue:
-    - name: seerr — roll back — move the failed tree aside
+    - name: Seerr — roll back — move the failed tree aside
       ansible.builtin.command:
         cmd: "mv {{ seerr_dir }} /opt/seerr.failed-{{ seerr_latest }}"
         removes: "{{ seerr_dir }}"
       failed_when: false
 
-    - name: seerr — roll back — restore the previous tree
+    - name: Seerr — roll back — restore the previous tree
       ansible.builtin.command:
         cmd: "mv {{ seerr_old }} {{ seerr_dir }}"
         removes: "{{ seerr_old }}"
       failed_when: false
 
-    - name: seerr — roll back — restart on the previous version
+    - name: Seerr — roll back — restart on the previous version
       ansible.builtin.systemd_service:
         name: "{{ seerr_service }}"
         state: started
       failed_when: false
 
-    - name: seerr — confirm the rollback is serving
+    - name: Seerr — confirm the rollback is serving
       ansible.builtin.uri:
         url: "http://127.0.0.1:{{ seerr_port }}/api/v1/status"
         timeout: 15
@@ -276,7 +275,7 @@
       changed_when: false
       failed_when: false
 
-    - name: seerr — report the failure
+    - name: Seerr — report the failure
       ansible.builtin.fail:
         msg: >-
           seerr upgrade {{ seerr_current }} -> {{ seerr_latest }} FAILED and was

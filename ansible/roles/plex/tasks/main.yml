@@ -52,7 +52,8 @@
     plex_candidate: >-
       {{ (plex_apt_policy.stdout | regex_findall('Candidate:\s*(\S+)') or ['none']) | first }}
 
-- name: Plex — record update report
+# Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+- name: Plex — record update report  # noqa: var-naming[no-role-prefix]
   ansible.builtin.set_fact:
     media_update_report:
       service: plex
@@ -134,14 +135,15 @@
         - plex_update_guard != 'idle'
         - not (plex_update_force | bool)
 
-    - name: Plex — say why in the update report
+    # Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+    - name: Plex — say why in the update report  # noqa: var-naming[no-role-prefix]
       ansible.builtin.set_fact:
         media_update_report: "{{ media_update_report | combine({'note': 'update skipped, ' ~ plex_update_guard_reason}) }}"
       when:
         - plex_update_guard != 'idle'
         - not (plex_update_force | bool)
 
-    - name: Plex — upgrade {{ plex_package }} to {{ plex_candidate }}
+    - name: "Plex — upgrade to {{ plex_candidate }}"
       ansible.builtin.apt:
         name: "{{ plex_package }}"
         state: latest
@@ -163,13 +165,12 @@
       retries: 20
       delay: 6
       changed_when: false
-      when: plex_upgraded.changed | default(false)
+      # Suppressed on purpose: the follow-up runs in order with the tasks around it, and a handler would fire at the end of the play.
+      when: plex_upgraded.changed | default(false)  # noqa: no-handler
 
-    - name: Plex — record post-update version
+    # Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+    - name: Plex — record post-update version  # noqa: var-naming[no-role-prefix]
       ansible.builtin.set_fact:
-        media_update_report: "{{ media_update_report | combine({
-          'current': plex_candidate,
-          'available': '',
-          'update_available': false,
-          'updated': true }) }}"
-      when: plex_upgraded.changed | default(false)
+        media_update_report: "{{ media_update_report | combine({'current': plex_candidate, 'available': '', 'update_available': false, 'updated': true}) }}"
+      # Suppressed on purpose: the follow-up runs in order with the tasks around it, and a handler would fire at the end of the play.
+      when: plex_upgraded.changed | default(false)  # noqa: no-handler

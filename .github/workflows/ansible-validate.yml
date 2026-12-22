@@ -1,0 +1,103 @@
+# Ansible static checks: ansible-lint over roles and playbooks, and a syntax check of every
+# playbook. The tree lints clean at the `production` profile with no ignore file (PET-1231).
+# Each deliberate finding carries `# noqa: <rule>` at its own site with the reason above it.
+#
+# GITHUB-HOSTED, with no Vault, no LAN, no state and no secret. Every step is static, so it
+# is safe against PR-controlled code. A step that needs a credential belongs in an apply
+# workflow, not here.
+#
+# Every step counts what it examines and fails on zero. `ansible-lint` run on an empty glob
+# passes, and a green check over nothing is this lab's recurring bug.
+#
+# ⚠ This file sits outside terraform.yml's `paths-ignore`, so the merge that adds it runs one
+# plan and apply on the LAN runner. The plan is a no-op for a workflow-only change.
+name: ansible-validate
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+    paths:
+      - "ansible/**"
+      - ".github/workflows/ansible-validate.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: ansible
+
+jobs:
+  ansible-validate:
+    runs-on: ubuntu-latest
+    env:
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install ansible-lint
+        run: pip install "ansible-lint==26.4.0" "ansible-core==2.20.4"
+
+      - name: Install the collections this repo declares
+        run: |
+          for attempt in 1 2 3; do
+            if ansible-galaxy collection install -r requirements.yml; then exit 0; fi
+            echo "::warning::collection install failed (attempt $attempt of 3)"
+            sleep $((attempt * 10))
+          done
+          echo "::error::collection install failed 3 times"
+          exit 1
+
+      - name: Syntax-check every playbook
+        run: |
+          set -uo pipefail
+          find playbooks -maxdepth 1 -name '*.yml' -type f | sort > /tmp/playbooks.txt
+          PLAYS=$(wc -l < /tmp/playbooks.txt | tr -d ' ')
+          if [ "$PLAYS" -eq 0 ]; then echo "::error::found 0 playbooks"; exit 1; fi
+          CHECKED=0; FAILED=0
+          while IFS= read -r pb; do
+            if ansible-playbook --syntax-check "$pb" > /tmp/sc.log 2>&1; then
+              CHECKED=$((CHECKED + 1))
+            else
+              FAILED=$((FAILED + 1))
+              echo "::error file=ansible/${pb}::ansible-playbook --syntax-check failed"
+              sed 's/^/    /' /tmp/sc.log
+            fi
+            # A warning is a defect here: the tree has none.
+            if grep -qE '\[(WARNING|DEPRECATION WARNING)\]' /tmp/sc.log; then
+              FAILED=$((FAILED + 1))
+              echo "::error file=ansible/${pb}::syntax-check printed a warning"
+              sed 's/^/    /' /tmp/sc.log
+            fi
+          done < /tmp/playbooks.txt
+          echo "syntax-check: ${CHECKED} clean, ${FAILED} failed, of ${PLAYS} playbooks found"
+          [ "$FAILED" -eq 0 ]
+
+      - name: Lint the roles and playbooks
+        run: |
+          set -uo pipefail
+          ansible-lint --nocolor roles/ playbooks/ 2>&1 | tee /tmp/lint.log
+          STATUS=${PIPESTATUS[0]}
+          SUMMARY=$(grep -E '^(Passed|Failed): ' /tmp/lint.log | tail -1)
+          FILES=$(echo "$SUMMARY" | sed -n 's/.* in \([0-9]*\) files processed.*/\1/p')
+          if [ -z "$FILES" ] || [ "$FILES" -eq 0 ]; then
+            echo "::error::could not read a file count from the lint summary, or it read 0 files"; exit 1
+          fi
+          echo "ansible-lint: ${SUMMARY}"
+          # ansible-lint exits 0 on a warning and on a rule that crashed, so read both.
+          if grep -q 'Ignored exception' /tmp/lint.log; then
+            echo "::error::a lint rule crashed (Ignored exception), so some files were not checked"; exit 1
+          fi
+          if ! echo "$SUMMARY" | grep -qE '^Passed: 0 failure\(s\), 0 warning\(s\)'; then
+            echo "::error::the summary must read 0 failures and 0 warnings"; exit 1
+          fi
+          if ! echo "$SUMMARY" | grep -q "profile that met the validation criteria was 'production'"; then
+            echo "::error::the tree no longer meets the production profile"; exit 1
+          fi
+          [ "$STATUS" -eq 0 ]

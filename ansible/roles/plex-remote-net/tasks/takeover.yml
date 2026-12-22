@@ -131,7 +131,8 @@
   changed_when: true
 
 - name: Plex remote net — tell the network the address moved
-  when: plex_remote_net_takeover_added is changed
+  # Suppressed on purpose: the follow-up runs in order with the tasks around it, and a handler would fire at the end of the play.
+  when: plex_remote_net_takeover_added is changed  # noqa: no-handler
   ansible.builtin.command:
     argv:
       - arping

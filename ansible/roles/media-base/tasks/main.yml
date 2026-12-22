@@ -32,7 +32,8 @@
 - name: Refresh apt cache after removing a stale source
   ansible.builtin.apt:
     update_cache: true
-  when: media_base_stale_removed is changed
+  # Suppressed on purpose: the follow-up runs in order with the tasks around it, and a handler would fire at the end of the play.
+  when: media_base_stale_removed is changed  # noqa: no-handler
 
 # ── Units that cannot run here ───────────────────────────────────────────────
 # The second intentionally *corrective* task in this role, and for the same reason as
@@ -90,7 +91,8 @@
 #
 # It fails only when logind is BROKEN AND UNDECLARED. A host that masked it
 # deliberately is not a finding; a host that grew a failed one since the last run is.
-- name: Read the state of systemd-logind
+# Suppressed on purpose: the task reads the host's own egress or unit state exactly as the command prints it.
+- name: Read the state of systemd-logind  # noqa: command-instead-of-module
   ansible.builtin.command:
     cmd: systemctl is-active systemd-logind.service
   register: media_base_logind

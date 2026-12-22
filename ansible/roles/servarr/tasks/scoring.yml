@@ -13,7 +13,7 @@
 # quality order, so it cannot start an upgrade sweep. It leaves unrelated formats
 # alone.
 ---
-- name: "{{ servarr_app }} — read the custom formats"
+- name: "Read the custom formats — {{ servarr_app }}"
   ansible.builtin.uri:
     url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/customformat"
     headers:
@@ -25,7 +25,7 @@
   check_mode: false
   no_log: true
 
-- name: "{{ servarr_app }} — read the quality profiles"
+- name: "Read the quality profiles — {{ servarr_app }}"
   ansible.builtin.uri:
     url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/qualityprofile"
     headers:
@@ -37,7 +37,7 @@
   check_mode: false
   no_log: true
 
-- name: "{{ servarr_app }} — find the profile {{ servarr_profile_name }}"
+- name: "Find the profile — {{ servarr_profile_name }}"
   ansible.builtin.set_fact:
     servarr_cf_live: "{{ servarr_cf_get.json }}"
     servarr_profile_live: >-
@@ -45,15 +45,15 @@
          | selectattr('name', 'equalto', servarr_profile_name) | first }}
   no_log: true
 
-- name: "{{ servarr_app }} — work out which formats drift"
+- name: "Work out which formats drift — {{ servarr_app }}"
   ansible.builtin.include_tasks: scoring-drift-formats.yml
 
-- name: "{{ servarr_app }} — work out which scores drift"
+- name: "Work out which scores drift — {{ servarr_app }}"
   ansible.builtin.include_tasks: scoring-drift-profile.yml
   vars:
     servarr_cf_pending: "{{ servarr_cf_writes | selectattr('live_id', 'equalto', 0) | map(attribute='name') | list }}"
 
-- name: "{{ servarr_app }} — report scoring drift"
+- name: "Report scoring drift — {{ servarr_app }}"
   ansible.builtin.debug:
     msg: >-
       Read {{ servarr_cf_live | length }} live custom formats and profile
@@ -61,7 +61,7 @@
       Format drift: {{ servarr_cf_drift if servarr_cf_drift | length > 0 else 'none in the ' ~ servarr_custom_formats | length ~ ' declared formats' }}.
       Score drift: {{ servarr_score_drift if servarr_score_drift | length > 0 else 'none in the ' ~ servarr_profile_scores | length ~ ' declared scores' }}.
 
-- name: "{{ servarr_app }} — create or update the custom formats"
+- name: "Create or update the custom formats — {{ servarr_app }}"
   ansible.builtin.uri:
     url: >-
       http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/customformat{{
@@ -80,7 +80,7 @@
   no_log: true
 
 # A format created above has no row in the profile until the app is read again.
-- name: "{{ servarr_app }} — read the profile again after format writes"
+- name: "Read the profile again after format writes — {{ servarr_app }}"
   ansible.builtin.uri:
     url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/qualityprofile/{{ servarr_profile_live.id }}"
     headers:
@@ -93,19 +93,19 @@
   no_log: true
   when: servarr_cf_writes | length > 0
 
-- name: "{{ servarr_app }} — use the fresh profile"
+- name: "Use the fresh profile — {{ servarr_app }}"
   ansible.builtin.set_fact:
     servarr_profile_live: "{{ servarr_profile_reget.json }}"
   no_log: true
   when: servarr_cf_writes | length > 0 and not ansible_check_mode
 
-- name: "{{ servarr_app }} — recompute the score drift on the fresh profile"
+- name: "Recompute the score drift on the fresh profile — {{ servarr_app }}"
   ansible.builtin.include_tasks: scoring-drift-profile.yml
   vars:
     servarr_cf_pending: []
   when: servarr_cf_writes | length > 0 and not ansible_check_mode
 
-- name: "{{ servarr_app }} — write the profile scores"
+- name: "Write the profile scores — {{ servarr_app }}"
   ansible.builtin.uri:
     url: "http://{{ servarr_api_host }}:{{ servarr_port }}/api/{{ servarr_api_version }}/qualityprofile/{{ servarr_profile_put.id }}"
     method: PUT

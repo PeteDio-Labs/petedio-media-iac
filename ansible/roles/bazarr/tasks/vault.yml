@@ -11,7 +11,7 @@
 #
 # To converge while Vault is sealed, run with --skip-tags bazarr_config.
 ---
-- name: bazarr vault — find the AppRole credential files
+- name: Bazarr vault — find the AppRole credential files
   ansible.builtin.stat:
     path: "{{ item }}"
   loop:
@@ -22,7 +22,7 @@
   become: false
   check_mode: false
 
-- name: bazarr vault — fail when a credential file is missing
+- name: Bazarr vault — fail when a credential file is missing
   ansible.builtin.fail:
     msg: >-
       Missing {{ bazarr_vault_cred_files.results | rejectattr('stat.exists')
@@ -31,7 +31,7 @@
       SECRETS_DIR to the directory that holds ansible.role_id and ansible.secret_id.
   when: bazarr_vault_cred_files.results | rejectattr('stat.exists') | list | length > 0
 
-- name: bazarr vault — log in as the ansible AppRole
+- name: Bazarr vault — log in as the ansible AppRole
   ansible.builtin.command:
     argv: [vault, write, -field=token, auth/approle/login, "-"]
     stdin: >-
@@ -51,7 +51,7 @@
   check_mode: false
   no_log: true
 
-- name: bazarr vault — fail when the login failed
+- name: Bazarr vault — fail when the login failed
   ansible.builtin.fail:
     msg: >-
       The ansible AppRole could not log in to {{ bazarr_vault_addr }}.
@@ -65,7 +65,7 @@
     or (bazarr_vault_login.stdout | default('') | trim | length) == 0
 
 # The shell reads the token from stdin and exports it to the CLI alone.
-- name: bazarr vault — read the OpenSubtitles.com login
+- name: Bazarr vault — read the OpenSubtitles.com login
   ansible.builtin.shell:
     cmd: >-
       IFS= read -r VAULT_TOKEN && [ -n "$VAULT_TOKEN" ] && export VAULT_TOKEN &&
@@ -85,7 +85,7 @@
   check_mode: false
   no_log: true
 
-- name: bazarr vault — fail when the read failed
+- name: Bazarr vault — fail when the read failed
   ansible.builtin.fail:
     msg: >-
       The ansible AppRole could not read {{ bazarr_vault_path }}.
@@ -95,14 +95,14 @@
       {{ ((bazarr_vault_read.stderr | default('') | trim) or (bazarr_vault_read.msg | default(''))) | truncate(300) }}
   when: (bazarr_vault_read.rc | default(1)) != 0
 
-- name: bazarr vault — keep the login
+- name: Bazarr vault — keep the login
   ansible.builtin.set_fact:
     bazarr_os_username: "{{ ((bazarr_vault_read.stdout | from_json).data.data | default({}, true)).username | default('') }}"
     bazarr_os_password: "{{ ((bazarr_vault_read.stdout | from_json).data.data | default({}, true)).password | default('') }}"
   no_log: true
 
 # A secret path that exists with empty fields must not read as configured.
-- name: bazarr vault — fail when a field is empty
+- name: Bazarr vault — fail when a field is empty
   ansible.builtin.assert:
     that:
       - bazarr_os_username | length > 0

@@ -74,7 +74,8 @@
   gather_facts: false
   tasks:
     - name: Summarise
-      run_once: true
+      # Suppressed on purpose: the play runs the default linear strategy, so run_once picks the first host.
+      run_once: true  # noqa: run-once[task]
       delegate_to: localhost
       become: false
       ansible.builtin.debug:

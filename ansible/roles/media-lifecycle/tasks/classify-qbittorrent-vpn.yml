@@ -11,7 +11,7 @@
 # Out: media_in_use_state     idle | in-use | unknown
 #      media_in_use_reason    one line, for the refusal message and the report
 ---
-- name: qbit — read the probe's inputs
+- name: Qbit — read the probe's inputs
   ansible.builtin.set_fact:
     lifecycle_qbit_docker_ok: "{{ (lifecycle_qbit_ps.rc | default(1)) == 0 }}"
     lifecycle_qbit_project_up: >-
@@ -33,7 +33,7 @@
 #                                     than refusing on an already-stopped service.
 #   project up                     -> the torrent list decides, and only a JSON
 #                                     array counts as having read it.
-- name: qbit — record in-use state
+- name: Qbit — record in-use state
   ansible.builtin.set_fact:
     media_in_use_state: >-
       {{ 'unknown' if not (lifecycle_qbit_docker_ok | bool)

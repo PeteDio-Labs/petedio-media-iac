@@ -31,7 +31,7 @@
 # would otherwise be indistinguishable from "the stack is down" — so a renamed
 # or mistyped qbit_container would read as idle and authorise a stop while the
 # real container was mid-download. Exactly the fail-open shape being fixed here.
-- name: qbit — is anything in the compose project running?
+- name: Qbit — is anything in the compose project running?
   ansible.builtin.command:
     argv: [docker, compose, --project-directory, "{{ qbit_dir }}", ps, -q, --status, running]
   register: lifecycle_qbit_ps
@@ -42,7 +42,7 @@
 # Gated on the register rather than on a derived fact, so classify-qbittorrent-vpn.yml
 # owns every derived value and a test can reach the classification with the two
 # registers alone.
-- name: qbit — count active downloads (in-namespace, no auth needed)
+- name: Qbit — count active downloads (in-namespace, no auth needed)
   ansible.builtin.command:
     argv:
       - docker
@@ -61,5 +61,5 @@
   failed_when: false
   check_mode: false
 
-- name: qbit — classify the probe
+- name: Qbit — classify the probe
   ansible.builtin.include_tasks: classify-qbittorrent-vpn.yml

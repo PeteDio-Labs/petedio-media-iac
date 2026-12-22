@@ -15,7 +15,8 @@
 # --------------------------------------------------------------- preflight --
 # Bazarr without the library is a service that starts, reports healthy, and finds
 # nothing. Refuse early. scripts/lxc-mounts-222.sh adds the bind.
-- name: bazarr — require the media library to be mounted and non-empty
+# Suppressed on purpose: the pipe sits inside $(), so only the test on its output sets the exit code.
+- name: Bazarr — require the media library to be mounted and non-empty  # noqa: risky-shell-pipe
   ansible.builtin.shell:
     cmd: "mountpoint -q {{ bazarr_media_root | quote }} && [ -n \"$(ls -A {{ bazarr_media_root | quote }} | head -n 1)\" ]"
   register: bazarr_media_check
@@ -25,7 +26,7 @@
 
 # Queried from the control node: the LXC needs no reason to talk to the GitHub API
 # for a version question. seerr does the same.
-- name: bazarr — query the latest release
+- name: Bazarr — query the latest release
   ansible.builtin.uri:
     url: "https://api.github.com/repos/{{ bazarr_repo }}/releases/latest"
     return_content: true
@@ -36,47 +37,47 @@
   changed_when: false
   check_mode: false
 
-- name: bazarr — resolve the latest version
+- name: Bazarr — resolve the latest version
   ansible.builtin.set_fact:
     bazarr_latest_tag: "{{ bazarr_release.json.tag_name | default('') }}"
     bazarr_latest: "{{ bazarr_release.json.tag_name | default('') | regex_replace('^v', '') }}"
 
 # A release feed that answers with no tag must not read as "up to date".
-- name: bazarr — fail when the release feed named no version
+- name: Bazarr — fail when the release feed named no version
   ansible.builtin.assert:
     that: bazarr_latest | length > 0
     fail_msg: "GitHub returned no tag_name for {{ bazarr_repo }}. The version check examined nothing."
 
 # ----------------------------------------------------------------- install --
-- name: bazarr — find the install
+- name: Bazarr — find the install
   ansible.builtin.stat:
     path: "{{ bazarr_install_dir }}/bazarr.py"
   register: bazarr_installed
   check_mode: false
 
-- name: bazarr — packages present
+- name: Bazarr — packages present
   ansible.builtin.apt:
     name: "{{ bazarr_packages }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
 
-- name: bazarr — data directory present
+- name: Bazarr — data directory present
   ansible.builtin.file:
     path: "{{ bazarr_data_dir }}"
     state: directory
     mode: "0755"
 
-- name: bazarr — install the release zip
+- name: Bazarr — install the release zip
   when: not bazarr_installed.stat.exists
   block:
-    - name: bazarr — install directory present
+    - name: Bazarr — install directory present
       ansible.builtin.file:
         path: "{{ bazarr_install_dir }}"
         state: directory
         mode: "0755"
 
-    - name: bazarr — fetch and extract {{ bazarr_latest_tag }}
+    - name: Bazarr — fetch and extract {{ bazarr_latest_tag }}
       ansible.builtin.unarchive:
         src: "https://github.com/{{ bazarr_repo }}/releases/download/{{ bazarr_latest_tag }}/bazarr.zip"
         dest: "{{ bazarr_install_dir }}"
@@ -86,13 +87,13 @@
 # Outside the install block on purpose. The block runs only while bazarr.py is missing, so
 # a failed pip after a good unzip would never be retried, and the unit would crash-loop on
 # a venv that does not exist. This task keys on the venv's own interpreter.
-- name: bazarr — find the venv
+- name: Bazarr — find the venv
   ansible.builtin.stat:
     path: "{{ bazarr_venv_dir }}/bin/python"
   register: bazarr_venv
   check_mode: false
 
-- name: bazarr — create the venv and install requirements
+- name: Bazarr — create the venv and install requirements
   ansible.builtin.pip:
     requirements: "{{ bazarr_install_dir }}/requirements.txt"
     virtualenv: "{{ bazarr_venv_dir }}"
@@ -101,14 +102,14 @@
     - not bazarr_venv.stat.exists
     - bazarr_installed.stat.exists or not ansible_check_mode
 
-- name: bazarr — systemd unit
+- name: Bazarr — systemd unit
   ansible.builtin.template:
     src: bazarr.service.j2
     dest: "/etc/systemd/system/{{ bazarr_service }}.service"
     mode: "0644"
   register: bazarr_unit
 
-- name: bazarr — service enabled and running
+- name: Bazarr — service enabled and running
   ansible.builtin.systemd_service:
     name: "{{ bazarr_service }}"
     enabled: true
@@ -117,7 +118,8 @@
 
 # `--check` on a host that has no install cannot read a version, a key or a port.
 # Say so in the report instead of failing on the first read.
-- name: bazarr — record the report for a host not yet installed
+# Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+- name: Bazarr — record the report for a host not yet installed  # noqa: var-naming[no-role-prefix]
   ansible.builtin.set_fact:
     media_update_report:
       service: bazarr
@@ -128,7 +130,7 @@
       note: "check run: this run would install {{ bazarr_latest }}"
   when: ansible_check_mode and not bazarr_installed.stat.exists
 
-- name: bazarr — end the check run on a host not yet installed
+- name: Bazarr — end the check run on a host not yet installed
   ansible.builtin.meta: end_host
   when: ansible_check_mode and not bazarr_installed.stat.exists
 
@@ -139,7 +141,7 @@
 # These tasks carry `always`, not `bazarr_config`: the version read below needs the key, and
 # media-updates.yml runs with --skip-tags bazarr_config because its Vault role cannot read
 # the OpenSubtitles.com login (PET-855). They read the host and never touch Vault.
-- name: bazarr — wait for the first start to write config.yaml
+- name: Bazarr — wait for the first start to write config.yaml
   ansible.builtin.wait_for:
     path: "{{ bazarr_config_file }}"
     search_regex: 'apikey:'
@@ -147,7 +149,7 @@
   check_mode: false
   tags: [always]
 
-- name: bazarr — wait for the port
+- name: Bazarr — wait for the port
   ansible.builtin.wait_for:
     host: "{{ bazarr_api_host }}"
     port: "{{ bazarr_port }}"
@@ -155,7 +157,7 @@
   check_mode: false
   tags: [always]
 
-- name: bazarr — read config.yaml
+- name: Bazarr — read config.yaml
   ansible.builtin.slurp:
     src: "{{ bazarr_config_file }}"
   register: bazarr_config_raw
@@ -163,20 +165,20 @@
   no_log: true
   tags: [always]
 
-- name: bazarr — extract the API key
+- name: Bazarr — extract the API key
   ansible.builtin.set_fact:
     bazarr_api_key: "{{ (bazarr_config_raw.content | b64decode | from_yaml).auth.apikey | default('') }}"
   no_log: true
   tags: [always]
 
-- name: bazarr — fail when the API key is empty
+- name: Bazarr — fail when the API key is empty
   ansible.builtin.assert:
     that: bazarr_api_key | length > 10
     fail_msg: "No usable auth.apikey in {{ bazarr_config_file }} on {{ inventory_hostname }}."
   tags: [always]
 
 # ------------------------------------------------------------ version state --
-- name: bazarr — read the running version
+- name: Bazarr — read the running version
   ansible.builtin.uri:
     url: "http://{{ bazarr_api_host }}:{{ bazarr_port }}/api/system/status"
     headers:
@@ -188,18 +190,19 @@
   check_mode: false
   no_log: true
 
-- name: bazarr — resolve the current version
+- name: Bazarr — resolve the current version
   ansible.builtin.set_fact:
     bazarr_current: "{{ bazarr_status.json.data.bazarr_version | default('') }}"
 
-- name: bazarr — fail when the running version is unreadable
+- name: Bazarr — fail when the running version is unreadable
   ansible.builtin.assert:
     that: bazarr_current | length > 0
     fail_msg: >-
       /api/system/status on {{ inventory_hostname }} answered but named no bazarr_version.
       The version check examined nothing.
 
-- name: bazarr — record the update report
+# Suppressed on purpose: media_update_report is the one report every update role appends to (playbooks/media-roles.yml).
+- name: Bazarr — record the update report  # noqa: var-naming[no-role-prefix]
   ansible.builtin.set_fact:
     media_update_report:
       service: bazarr
@@ -208,7 +211,7 @@
       available: "{{ bazarr_latest if bazarr_latest != bazarr_current else '' }}"
       update_available: "{{ bazarr_latest != bazarr_current }}"
 
-- name: bazarr — apply the update
+- name: Bazarr — apply the update
   ansible.builtin.include_tasks: update.yml
   when:
     - media_update_apply | bool
@@ -217,7 +220,7 @@
 # ------------------------------------------------------------------- config --
 # Tagged `bazarr_config`. A run with `--skip-tags bazarr_config` converges install and
 # version only, which is the run to use while Vault is sealed.
-- name: bazarr — converge the declared config
+- name: Bazarr — converge the declared config
   ansible.builtin.include_tasks:
     file: config.yml
     apply:
@@ -229,7 +232,7 @@
 # this once:
 #
 #   ansible-playbook playbooks/media-roles.yml --limit bazarr --tags bazarr_assign
-- name: bazarr — assign the default profile to unassigned series and movies
+- name: Bazarr — assign the default profile to unassigned series and movies
   ansible.builtin.include_tasks:
     file: assign.yml
     apply:
