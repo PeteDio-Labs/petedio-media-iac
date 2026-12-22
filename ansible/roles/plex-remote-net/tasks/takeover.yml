@@ -11,7 +11,7 @@
 - name: Plex remote net — install arping for the takeover
   when: plex_remote_net_takeover_ip | length > 0
   ansible.builtin.apt:
-    name: Iputils-arping
+    name: iputils-arping
     state: present
 
 - name: Plex remote net — read the uplink's connection profile

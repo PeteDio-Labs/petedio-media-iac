@@ -29,7 +29,7 @@
 
 - name: Qbit watchdog — enable the timer
   ansible.builtin.systemd_service:
-    name: Qbittorrent-vpn-watchdog.timer
+    name: qbittorrent-vpn-watchdog.timer
     enabled: true
     state: started
     daemon_reload: "{{ qbit_wd_service.changed or qbit_wd_timer.changed }}"
@@ -37,7 +37,7 @@
 # The PB.10 watchdog. state: absent is idempotent when the files are already gone.
 - name: Qbit watchdog — stop the retired PB.10 timer
   ansible.builtin.systemd_service:
-    name: Qbit-vpn-watchdog.timer
+    name: qbit-vpn-watchdog.timer
     enabled: false
     state: stopped
   failed_when: false
