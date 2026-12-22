@@ -90,4 +90,14 @@ jobs:
             echo "::error::could not read a file count from the lint summary, or it read 0 files"; exit 1
           fi
           echo "ansible-lint: ${SUMMARY}"
+          # ansible-lint exits 0 on a warning and on a rule that crashed, so read both.
+          if grep -q 'Ignored exception' /tmp/lint.log; then
+            echo "::error::a lint rule crashed (Ignored exception), so some files were not checked"; exit 1
+          fi
+          if ! echo "$SUMMARY" | grep -qE '^Passed: 0 failure\(s\), 0 warning\(s\)'; then
+            echo "::error::the summary must read 0 failures and 0 warnings"; exit 1
+          fi
+          if ! echo "$SUMMARY" | grep -q "profile that met the validation criteria was 'production'"; then
+            echo "::error::the tree no longer meets the production profile"; exit 1
+          fi
           [ "$STATUS" -eq 0 ]
