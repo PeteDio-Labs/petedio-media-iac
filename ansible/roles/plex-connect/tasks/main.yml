@@ -30,7 +30,7 @@
   no_log: true
 
 # One connection per Plex server, matched by name. A first run after MED-11 finds
-# the old "Plex — plex-gpu" connection still aimed at .236, repoints it at plex-gpu,
+# the old "Plex — plex-home" connection still aimed at .236, repoints it at plex-home,
 # and creates "Plex — plex-remote" for the address pve03 answers.
 - name: Converge one connection per Plex server
   ansible.builtin.include_tasks: connection.yml

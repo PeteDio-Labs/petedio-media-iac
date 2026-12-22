@@ -32,7 +32,7 @@ ansible/                    # host config + update management (idempotent)
   inventory/host_vars/      #   per-host captured reality (timezone, API version)
   roles/media-base/         #   baseline shared by every media LXC
   roles/servarr/            #   ONE role for sonarr/radarr/prowlarr (lidarr removed, PET-319)
-  roles/plex/               #   apt-managed Plex — no host since 103 died; 236 is bootstrap-plex-gpu.yml
+  roles/plex/               #   apt-managed Plex — no host since 103 died; 236 is bootstrap-plex-home.yml
   roles/seerr/              #   build-from-source seerr
   roles/qbittorrent-vpn/    #   the gluetun/qbittorrent compose stack (templated)
   roles/media-lifecycle/    #   in-use guards + ordered stop/start
@@ -172,7 +172,7 @@ host.
 | prowlarr | 109 | .20 | pve03 | same |
 | bazarr | 222 | .222 | pve03 | `local`; `/mnt/media` NFS bind from pve02, added by `scripts/lxc-mounts-222.sh`; no `/downloads` |
 | qbittorrent-vpn | 110 | .21 | pve02 | Gluetun/Proton; `local-lvm`; binds the ZFS pools directly |
-| plex-gpu | 236 | .236 | pve02 | replaced plex 103, which died with pve01 (2026-09-03); `/mnt/downloads` mounted ro |
+| plex-home | 236 | .236 | pve02 | replaced plex 103, which died with pve01 (2026-09-03); `/mnt/downloads` mounted ro |
 
 lidarr (100) was removed in PET-319; the table above was reconciled to `pct list` on
 both nodes on 2026-09-10 (PET-385).

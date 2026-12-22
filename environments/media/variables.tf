@@ -7,7 +7,7 @@ variable "proxmox_endpoint" {
 
     ⚠ The old reason for choosing pve02 — "it carries four of the six remaining
     media guests" — INVERTED in PET-334. pve02 now holds two (qbittorrent-vpn 110
-    and plex-gpu 236); pve03 holds the other four (seerr 101, sonarr 104,
+    and plex-home 236); pve03 holds the other four (seerr 101, sonarr 104,
     radarr 105, prowlarr 109) plus the whole platform tier. The default is left on
     pve02 because the endpoint only decides which API you talk to, not where a
     guest lands — every guest sets its own target_node explicitly in media.tf.

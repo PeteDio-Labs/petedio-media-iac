@@ -12,7 +12,7 @@
 #           here because it touches no media path at all — no bind mounts, neither
 #           pool — so it belongs with the platform tier (PET-334).
 #
-#   pve02   plex-gpu, qbittorrent-vpn
+#   pve02   plex-home, qbittorrent-vpn
 #           Plex STAYS WITH THE DISKS. Playback is latency-sensitive and
 #           read-heavy, and inotify does not cross NFS -- putting Plex on the
 #           far side would cost filesystem-event scanning, which going local
@@ -50,7 +50,7 @@
 #   - mount target paths differ per container (/mnt/media vs /media, etc.), and
 #     104, 105 and 109 carry shared=1 on both bind mounts, which is what let them
 #     migrate to pve03 (Proxmox refuses to migrate an unflagged local bind mount)
-#   - plex-gpu (236) has ONE NIC, on vmbr2, the .86 mesh (PET-504). No .50 leg.
+#   - plex-home (236) has ONE NIC, on vmbr2, the .86 mesh (PET-504). No .50 leg.
 #   - seerr (101) has NO bind-mounts and its only NIC is eth1 (firewall on)
 #   - qbittorrent-vpn (110) and seerr have the Proxmox firewall enabled
 #
@@ -105,10 +105,10 @@ module "seerr" {
 # DO NOT RE-ADD IT BY UNCOMMENTING. Its declaration was written for pve01, where
 # vmbr0 was the .86 mesh and vmbr1 was the .50 LAN. Those numbers are INVERTED on
 # pve02, so recreating this block anywhere else puts the "mesh" address on the LAN
-# bridge and the "LAN" address on a VXLAN. plex-gpu below carries the warning in
+# bridge and the "LAN" address on a VXLAN. plex-home below carries the warning in
 # full. The library it served is gone too — 2.6 TB, see the vault incident note.
 #
-# plex-gpu 236 is the Plex now.
+# plex-home 236 is the Plex now.
 #
 # The `removed` block below is what takes 103 out of state, and it is load-bearing
 # rather than tidy-up: with the module gone from config and the row still in state,
@@ -129,7 +129,7 @@ removed {
   }
 }
 
-# plex-gpu 236/.236 — the SECOND Plex, on pve02, for hardware transcoding.
+# plex-home 236/.236 — the SECOND Plex, on pve02, for hardware transcoding.
 #
 # WHY IT EXISTS. It was built as a SECOND Plex alongside 103 on pve01, for Quick
 # Sync: pve01's two Xeon E5-2690 v2 have no integrated GPU, so every transcode
@@ -159,7 +159,7 @@ removed {
 # The .50 leg is gone on purpose. The lab still reaches Plex: .50 hosts route to
 # .86 through the .50 router's NAT (it sits on the mesh as 192.168.86.44). The
 # reverse does not route, which is why nothing here may point at .50: the
-# nameserver is 192.168.86.1, set by ansible/playbooks/configure-plex-gpu-dns.yml.
+# nameserver is 192.168.86.1, set by ansible/playbooks/configure-plex-home-dns.yml.
 #
 # The pete-pi-1 proxy (plex-bridge) is deleted. The tailnet address
 # (100.97.96.88) still answers, but Plex does not advertise it.
@@ -176,11 +176,18 @@ removed {
 # plane. 23x is the Apps block, and runner-233 already proves a 23x guest on
 # pve02. 234 is skipped on purpose: it was palworld-234, and the vault's host
 # notes are keyed on VMID, so reusing a retired number makes its note ambiguous.
-module "plex_gpu" {
+# PET-1020: plex-gpu was renamed plex-home (236). The module address moves with the name, so
+# Terraform keeps the guest. Before: module.plex_gpu, hostname plex-gpu. Now: module.plex_home, hostname plex-home.
+moved {
+  from = module.plex_gpu
+  to   = module.plex_home
+}
+
+module "plex_home" {
   source = "../../modules/proxmox-lxc"
 
   vm_id        = 236
-  hostname     = "plex-gpu"
+  hostname     = "plex-home"
   ipv4_address = "192.168.86.253/24"
   gateway      = "192.168.86.1"
   bridge       = "vmbr2" # pve02's wired mesh adapter. NOT vmbr1. See above.
@@ -234,7 +241,7 @@ module "plex_gpu" {
   # in ignore_changes, so a later apply never strips them. Same split as
   # features/nesting — see docs/GOTCHAS.md and petedio-iac's scripts/lxc-features-*.sh.
   #
-  # Run the script BEFORE bootstrap-plex-gpu.yml; the play asserts /mnt/media is
+  # Run the script BEFORE bootstrap-plex-home.yml; the play asserts /mnt/media is
   # mounted and non-empty inside the container and will fail without it.
 }
 
@@ -266,14 +273,14 @@ module "plex_remote" {
   gateway      = "10.244.0.1" # pve03's address on vmbr244
   bridge       = "vmbr244"
   # nftables on pve03 filters this container's traffic (roles/plex-remote-net),
-  # so the PVE firewall stays off, as it does on plex-gpu.
+  # so the PVE firewall stays off, as it does on plex-home.
   firewall = false
   # Public resolvers: the container cannot reach the .50 router at 192.168.50.1.
   dns_servers      = ["1.1.1.1", "9.9.9.9"]
   cores            = 4
   memory_dedicated = 3072
   memory_swap      = 1024
-  # 32G, the same as plex-gpu: a fresh server downloads artwork and metadata for
+  # 32G, the same as plex-home: a fresh server downloads artwork and metadata for
   # the whole library.
   # The live rootfs carries replicate=1. Unset, the provider plans false and shows drift.
   disk_size        = 32
@@ -285,7 +292,7 @@ module "plex_remote" {
   ssh_public_key = var.ssh_public_key
   description    = "Plex that carries 236's moved identity (MED-11). Iris Xe Quick Sync. Media stack — managed by petedio-media-iac."
 
-  # NO device_passthrough AND NO mount_points HERE, for the reason plex_gpu gives
+  # NO device_passthrough AND NO mount_points HERE, for the reason plex_home gives
   # above: both are root@pam-only, and the provider holds an API token.
   # petedio-iac's playbooks/configure-lxc-passthrough.yml (MED-14) sets them with `pct set`
   # on pve03, and configure-lxc-features.yml sets nesting:
@@ -347,7 +354,7 @@ module "radarr" {
 # and movies that sonarr and radarr manage.
 #
 # WHY 222. A 2xx guest takes the address whose last octet is its VMID, which is the
-# convention every non-legacy guest follows (plex-gpu 236 explains it above). 222 had
+# convention every non-legacy guest follows (plex-home 236 explains it above). 222 had
 # no guest and no ping on 2026-11-04, and no retired guest used it. Pedro confirmed it
 # on PET-852. 230, 238 and 241-243 are retired numbers; skip them.
 #
@@ -359,7 +366,7 @@ module "radarr" {
 # bind mount is gated behind Proxmox's `user == root@pam` check. The provider holds an
 # API token, so a create that carries the block fails with
 # `Permission check failed (mount point type bind is only allowed for root@pam)`.
-# plex-gpu 236 hit the same wall, and sonarr and radarr avoided it only because they
+# plex-home 236 hit the same wall, and sonarr and radarr avoided it only because they
 # were imported. scripts/lxc-mounts-222.sh adds the bind with `pct set` as root@pam on
 # pve03, with shared=1 so the guest can migrate. modules/proxmox-lxc keeps mount_point
 # in ignore_changes, so a later apply never strips it.
@@ -440,7 +447,7 @@ output "media_vm_ids" {
   description = "VMIDs of the captured media containers."
   value = {
     seerr           = module.seerr.vm_id
-    plex_gpu        = module.plex_gpu.vm_id
+    plex_home        = module.plex_home.vm_id
     plex_remote     = module.plex_remote.vm_id
     sonarr          = module.sonarr.vm_id
     radarr          = module.radarr.vm_id

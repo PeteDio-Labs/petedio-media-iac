@@ -17,7 +17,7 @@
 # guards refuse unless qbit_update_force is set:
 #   - any torrent below 100% or in a checking or moving state, paused ones included;
 #   - Plex 236 reporting a session, or not answering. Plex runs on another host, so
-#     the probe is delegated to plex-gpu and reuses the media-lifecycle classifier.
+#     the probe is delegated to plex-home and reuses the media-lifecycle classifier.
 # The write is read back, and the play fails when the preference did not take.
 ---
 - name: Qbit — read every torrent
@@ -61,23 +61,23 @@
     - not (qbit_update_force | bool)
     - qbit_ie_busy | int != 0
 
-# Plex runs on plex-gpu, not here. Same probe as media-lifecycle/in-use-plex.yml,
+# Plex runs on plex-home, not here. Same probe as media-lifecycle/in-use-plex.yml,
 # delegated, and the same classifier. Anything but 'idle' refuses, including
 # 'unknown', because a Plex that did not answer is not a Plex with no viewers.
 - name: Plex — is the unit running?
   ansible.builtin.command:
     argv: [systemctl, is-active, plexmediaserver]
   register: lifecycle_plex_unit
-  delegate_to: plex-gpu
+  delegate_to: plex-home
   changed_when: false
   failed_when: false
   check_mode: false
 
 - name: Plex — read PlexOnlineToken
   ansible.builtin.slurp:
-    src: "{{ hostvars['plex-gpu'].plex_prefs_path }}"
+    src: "{{ hostvars['plex-home'].plex_prefs_path }}"
   register: lifecycle_plex_prefs
-  delegate_to: plex-gpu
+  delegate_to: plex-home
   when: (lifecycle_plex_unit.stdout | default('') | trim) == 'active'
   check_mode: false
   failed_when: false
@@ -85,7 +85,7 @@
 
 - name: Plex — count active playback sessions
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ hostvars['plex-gpu'].plex_port }}/status/sessions"
+    url: "http://127.0.0.1:{{ hostvars['plex-home'].plex_port }}/status/sessions"
     headers:
       X-Plex-Token: >-
         {{ (lifecycle_plex_prefs.content | default('') | b64decode
@@ -93,7 +93,7 @@
     return_content: true
     timeout: 15
   register: lifecycle_plex_sessions
-  delegate_to: plex-gpu
+  delegate_to: plex-home
   when: (lifecycle_plex_unit.stdout | default('') | trim) == 'active'
   changed_when: false
   failed_when: false

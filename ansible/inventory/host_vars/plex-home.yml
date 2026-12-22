@@ -1,10 +1,10 @@
-# plex-gpu 236/.236 on pve02 — the only Plex since 103 died with pve01 on
+# plex-home 236/.236 on pve02 — the only Plex since 103 died with pve01 on
 # 2026-09-03.
 #
 # ⚠ WHY THIS FILE HAD TO EXIST. Without it `media_service_unit` kept its role
 # default, the inventory hostname, so stack-down.yml tried to stop a unit called
-# `plex-gpu`. 236 publishes `plexmediaserver.service` and nothing else, so the
-# stop failed with "Could not find the requested service plex-gpu: host" while
+# `plex-home`. 236 publishes `plexmediaserver.service` and nothing else, so the
+# stop failed with "Could not find the requested service plex-home: host" while
 # the report play still printed "Media stack stopped" (PET-447). The values below
 # were carried over from host_vars/plex.yml, which described 103 and matched no
 # host in the inventory; that file is deleted.
@@ -40,7 +40,7 @@ plex_settings_custom_connections:
 
 # --- libraries (roles/plex-libraries) -----------------------------------------
 # The same two libraries 236 held before MED-11 moved its identity to plex-remote 244.
-# reset-plex-gpu.yml starts 236 on an empty data directory, so a new server has none.
+# reset-plex-home.yml starts 236 on an empty data directory, so a new server has none.
 # configure-plex-settings.yml creates them once Pedro has claimed the server. Read
 # from 236 on 2026-11-14.
 plex_libraries:
@@ -64,7 +64,7 @@ plex_libraries:
 # plex-bootstrap's defaults (plex_bootstrap_scan_interval is seconds, hourly).
 plex_settings_extra_prefs:
   # The name Plex apps show for this server. Blank, Plex shows the hostname,
-  # plex-gpu, which says nothing about which of the two servers it is (MED-11).
+  # plex-home, which says nothing about which of the two servers it is (MED-11).
   FriendlyName: PeteDio Home
   ScheduledLibraryUpdatesEnabled: 1
   ScheduledLibraryUpdateInterval: 3600

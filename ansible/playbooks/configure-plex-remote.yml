@@ -7,7 +7,7 @@
 #     ansible-playbook playbooks/configure-plex-remote.yml
 #
 # host_vars/plex-remote.yml holds every value. RUN IT BY HAND: a merge runs no
-# Ansible. It names only plex-remote, so it cannot change plex-gpu 236.
+# Ansible. It names only plex-remote, so it cannot change plex-home 236.
 #
 # Writing over /:/prefs applies live and needs no restart.
 

@@ -28,7 +28,7 @@ summarized in `CLAUDE.md`. This file adds what's special about the media capture
   thin pool. The module's `datastore_id` must match per host or plan shows drift.
   (`sdb3-storage` was pve01's and died with it.)
 - **~~plex (103) is DUAL-HOMED~~ — GONE.** 103 died with pve01 on 2026-09-03 and
-  was not rebuilt. Its replacement, plex-gpu (236) on pve02, is single-homed on
+  was not rebuilt. Its replacement, plex-home (236) on pve02, is single-homed on
   the `.86` mesh: `192.168.86.253` on `vmbr2`, pve02's wired mesh adapter, with no
   `.50` address (PET-504). It held `.236` until MED-11 moved that address to pve03's
   `wlo1`, with the server identity, for plex-remote 244. Lab hosts on `.50` reach it through the `.50` router's
@@ -205,7 +205,7 @@ summarized in `CLAUDE.md`. This file adds what's special about the media capture
 > found, and because the same shape recurs: read it as history, not as live state.
 >
 > The open lifecycle bug is a **different** one — PET-447, where the guard never ran
-> on plex-gpu at all, because the host key that selected it named a host PET-354 had
+> on plex-home at all, because the host key that selected it named a host PET-354 had
 > deleted.
 
 `roles/media-lifecycle` is what stops `stack-down.yml` killing a live Plex stream
@@ -266,7 +266,7 @@ cannot fail loudly is not a check.** When a guard's whole job is to withhold
 permission, "unknown" must resolve to *no*, never to *yes*.
 
 PET-447 is the sequel worth reading next to this one. Both guards now answer
-correctly, and on plex-gpu neither was being asked.
+correctly, and on plex-home neither was being asked.
 
 ## A guard is only testable if its decision has no I/O in it (found 2026-09-16)
 

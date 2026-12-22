@@ -11,7 +11,7 @@
 #
 #   Terraform creates 222 bare. This script adds the mount. modules/proxmox-lxc keeps
 #   mount_point in ignore_changes, so no later apply strips it. lxc-oob-236.sh
-#   explains the same split for plex-gpu.
+#   explains the same split for plex-home.
 #
 # WHAT IT SETS:
 #

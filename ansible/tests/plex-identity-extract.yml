@@ -1,5 +1,5 @@
 # Regression test for the identity and marker extraction in playbooks/migrate-plex-identity.yml
-# and playbooks/reset-plex-gpu.yml, and for the plex-gpu library declaration (MED-11).
+# and playbooks/reset-plex-home.yml, and for the plex-home library declaration (MED-11).
 #
 #   cd ansible
 #   ansible-playbook tests/plex-identity-extract.yml
@@ -14,7 +14,7 @@
   gather_facts: false
   become: false
   vars_files:
-    - ../inventory/host_vars/plex-gpu.yml
+    - ../inventory/host_vars/plex-home.yml
   vars:
     # The decoys come first, as they can in a real Preferences.xml: a pattern that is not
     # anchored on the preceding space returns the decoy's value. /identity answers with
@@ -37,7 +37,7 @@
              | regex_findall('sMachineIdentifier=') | length) == 0
           - (lookup('ansible.builtin.file', playbook_dir ~ '/../playbooks/' ~ item)
              | regex_findall('sProcessedMachineIdentifier=') | length) == 1
-      loop: [migrate-plex-identity.yml, reset-plex-gpu.yml]
+      loop: [migrate-plex-identity.yml, reset-plex-home.yml]
 
     - name: /identity yields its identifier
       ansible.builtin.assert:
@@ -51,7 +51,7 @@
       ansible.builtin.assert:
         that: ('<nothing/>' | regex_findall('\\smachineIdentifier="([^"]+)"') | first | default('')) == ''
 
-    - name: plex-gpu declares the two libraries a reset server needs
+    - name: plex-home declares the two libraries a reset server needs
       ansible.builtin.assert:
         that:
           - plex_libraries | map(attribute='name') | sort == ['Movies', 'TV Shows']
@@ -73,9 +73,9 @@
         that:
           - (lookup('ansible.builtin.file', playbook_dir ~ '/../playbooks/' ~ item)
              | regex_findall('masked:\s+false') | length) == 1
-      loop: [rollback-plex-identity.yml, reset-plex-gpu.yml]
+      loop: [rollback-plex-identity.yml, reset-plex-home.yml]
 
-    - name: plex-gpu declares the scan settings the reset would otherwise drop
+    - name: plex-home declares the scan settings the reset would otherwise drop
       ansible.builtin.assert:
         that:
           - plex_settings_extra_prefs.ScheduledLibraryUpdatesEnabled == 1

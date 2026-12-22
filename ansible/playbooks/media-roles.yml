@@ -24,10 +24,10 @@
   roles:
     - servarr
 
-# plex-gpu (236), the only Plex since 103 died with pve01 on 2026-09-03.
+# plex-home (236), the only Plex since 103 died with pve01 on 2026-09-03.
 #
 # PET-354 left this play commented out over one open question: would the `plex`
-# role fight bootstrap-plex-gpu.yml, which built 236? It does not (PET-394). The
+# role fight bootstrap-plex-home.yml, which built 236? It does not (PET-394). The
 # role owns the service state and the package upgrade; the bootstrap owns the apt
 # source, the signing key and the scan settings; plex-settings owns the playback
 # limits. Measured against 236 on 2026-09-10: the read-only path reports
@@ -40,7 +40,7 @@
 # plex-remote (244) runs the same role (MED-16). Its in-use guard reads that server's own
 # sessions, so an update skips it while a remote user streams, as it skips 236.
 - name: Plex
-  hosts: plex-gpu,plex-remote
+  hosts: plex-home,plex-remote
   gather_facts: false
   roles:
     - plex
@@ -68,7 +68,7 @@
   roles:
     - qbittorrent-vpn
 
-# gpu-media is listed so the report still renders under --limit plex-gpu. With
+# gpu-media is listed so the report still renders under --limit plex-home. With
 # `hosts: media` alone that limit matched nothing here, and the run ended with no
 # report at all.
 - name: Update report

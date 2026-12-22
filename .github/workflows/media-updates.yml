@@ -87,10 +87,10 @@ jobs:
             echo "::error title=media-updates::indexers-check runs on target prowlarr only, not '$TARGET'"; exit 1
           fi
           case "$TARGET" in
-            plex)                   limit=plex-gpu ;;
+            plex)                   limit=plex-home ;;
             sonarr|radarr|prowlarr|bazarr) limit="$TARGET" ;;
             arr)                    limit=servarr ;;
-            plex-and-arr)           limit=plex-gpu:servarr ;;
+            plex-and-arr)           limit=plex-home:servarr ;;
             *) echo "::error title=media-updates::unknown target '$TARGET'"; exit 1 ;;
           esac
           if [[ ! "$REQUEST_ID" =~ ^[A-Za-z0-9-]{1,40}$ ]]; then

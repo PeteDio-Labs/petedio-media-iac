@@ -82,7 +82,7 @@ Read live from `pct config` on both nodes, 2026-09-06.
 | radarr (105) | pve03 | `/mnt/media` | `/downloads` | `shared=1` (NFS) |
 | prowlarr (109) | pve03 | `/media` | `/downloads` | `shared=1` (NFS) |
 | qbittorrent-vpn (110) | pve02 | `/media` | `/downloads` | writes completed → `/downloads/completed/` |
-| plex-gpu (236) | pve02 | `/mnt/media` | `/mnt/downloads` (**ro**) | downloads read-only; the only Plex |
+| plex-home (236) | pve02 | `/mnt/media` | `/mnt/downloads` (**ro**) | downloads read-only; the only Plex |
 
 Gone from this table: **lidarr (100)**, removed in PET-319, and **plex (103)**, which
 died with pve01 and was not rebuilt.
@@ -100,7 +100,7 @@ this document used to list.
 | radarr (105) | `/var/lib/radarr` | 679M | `local` (pve03) |
 | prowlarr (109) | `/var/lib/prowlarr` | 115M | `local` (pve03) |
 | qbittorrent-vpn (110) | `/opt/qbittorrent-vpn/qbittorrent/config` | 8.3M | `local-lvm` (pve02) |
-| plex-gpu (236) | `/var/lib/plexmediaserver/Library/Application Support/Plex Media Server` | (re-measure) | `local-lvm` (pve02) |
+| plex-home (236) | `/var/lib/plexmediaserver/Library/Application Support/Plex Media Server` | (re-measure) | `local-lvm` (pve02) |
 
 Sizes are the 2026-07 capture; the datastores were reconciled on 2026-09-10 (PET-385).
 lidarr (100) and plex (103) are gone — PET-319, and the 2026-09-03 rack loss.
@@ -134,7 +134,7 @@ qbit config dirs.
 > seerr 3.4.1 swap is the only reason that incident was a 4-minute recovery instead
 > of a rebuild — see `docs/GOTCHAS.md` and `docs/runbooks/seerr-upgrade.md`.
 
-The `local-lvm` hosts on pve02 (qbittorrent-vpn 110, plex-gpu 236) are thin LVM and
+The `local-lvm` hosts on pve02 (qbittorrent-vpn 110, plex-home 236) are thin LVM and
 **can** be snapshotted.
 
 Tracked under PET-48.

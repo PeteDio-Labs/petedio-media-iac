@@ -1,5 +1,5 @@
 ---
-# Take over plex-gpu 236's old LAN address on pve03's uplink (MED-11), so the
+# Take over plex-home 236's old LAN address on pve03's uplink (MED-11), so the
 # router's 32400 forward and every client that remembers 192.168.86.236 reach 244
 # with no change. The nft DNAT matches on iifname, not on an address, so it covers
 # the extra address as it stands.
@@ -82,7 +82,7 @@
     that: plex_remote_net_dad.rc == 0
     fail_msg: >-
       Another host answers ARP for {{ plex_remote_net_takeover_ip }}, so it still
-      holds the address. Readdress plex-gpu 236 first (the cutover PR).
+      holds the address. Readdress plex-home 236 first (the cutover PR).
     success_msg: No host answers for {{ plex_remote_net_takeover_ip }}.
 
 - name: Plex remote net — refuse to add the address unchecked

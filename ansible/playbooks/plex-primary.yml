@@ -3,16 +3,16 @@
 #
 # ⚠ THERE IS ONLY ONE PLEX, SO THERE IS NO FAILOVER RIGHT NOW (PET-354).
 # This playbook was written for two servers reading one library: plex (103) on
-# pve01 and plex-gpu (236) on pve02, exactly one running at a time. pve01 died on
+# pve01 and plex-home (236) on pve02, exactly one running at a time. pve01 died on
 # 2026-09-03 and 103 was not rebuilt, so the cold spare is gone. What survives is
-# the half that still means something: assert that plex-gpu is enabled and running.
+# the half that still means something: assert that plex-home is enabled and running.
 #
 # The `-e plex_primary=plex` failover below CANNOT WORK — that host is no longer in
 # the inventory. It is documented rather than deleted because the two-server design
 # is still the right answer and is worth restoring; restoring it needs a second Plex
 # to exist first. Until then, treat 236 as a single point of failure for playback.
 #
-# NORMAL STATE — plex-gpu serves:
+# NORMAL STATE — plex-home serves:
 #
 #     ansible-playbook playbooks/plex-primary.yml
 #
@@ -24,7 +24,7 @@
 # the switch. Resume positions do NOT — they are per-server.
 
 - name: Enforce which Plex is the primary
-  hosts: plex-gpu
+  hosts: plex-home
   become: true
   gather_facts: false
   ignore_unreachable: true

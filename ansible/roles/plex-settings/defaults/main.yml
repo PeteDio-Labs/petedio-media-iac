@@ -1,5 +1,5 @@
 ---
-# plex-settings — converge the playback limits on plex-gpu (236), so a capable
+# plex-settings — converge the playback limits on plex-home (236), so a capable
 # client receives the original file instead of a re-encode.
 #
 # THERE IS NO "DIRECT PLAY" SWITCH. Direct Play is the outcome of a negotiation
@@ -9,7 +9,7 @@
 #
 # WHY A TV ON THE LAN STILL COUNTS AS REMOTE. Plex sorts a client into LAN or
 # remote by matching its address against the LAN Networks list, which defaults to
-# the server's own subnets. plex-gpu holds one address, 192.168.86.236, on the
+# the server's own subnets. plex-home holds one address, 192.168.86.236, on the
 # mesh with the TVs. A client that arrives any other way, over the tailnet or
 # through Plex Relay, sits outside that subnet. Plex therefore files it as remote
 # and applies the remote ceilings below to it.

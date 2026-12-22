@@ -1,6 +1,6 @@
 ---
 # Shared by migrate-plex-identity.yml, rollback-plex-identity.yml and
-# reset-plex-gpu.yml (MED-11): where Plex keeps its data, and the names of the
+# reset-plex-home.yml (MED-11): where Plex keeps its data, and the names of the
 # copies those plays move aside.
 plex_migrate_base: /var/lib/plexmediaserver/Library/Application Support
 plex_migrate_dir: Plex Media Server
@@ -20,7 +20,7 @@ plex_migrate_dest_aside: Plex Media Server.fresh-install
 plex_migrate_dest_rolled_back: Plex Media Server.rolled-back
 
 # Written into 244's data directory once the copy is proven and started.
-plex_migrate_marker: .migrated-from-plex-gpu
+plex_migrate_marker: .migrated-from-plex-home
 
 # Left behind: caches, logs and downloads that Plex rebuilds or fetches again.
 # Codecs and Drivers are fetched for the GPU and version they run on, and 244's

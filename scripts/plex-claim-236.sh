@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# plex-claim-236.sh — claim plex-gpu 236 as a NEW server on the same Plex account
+# plex-claim-236.sh — claim plex-home 236 as a NEW server on the same Plex account
 # (MED-11). PEDRO RUNS THIS. It handles a credential, so no agent runs it.
 #
 # WHEN. After playbooks/migrate-plex-identity.yml moved 236's identity to 244 and
-# playbooks/reset-plex-gpu.yml started 236 on a clean data directory. 236 then
+# playbooks/reset-plex-home.yml started 236 on a clean data directory. 236 then
 # answers unclaimed, with a new machine id.
 #
 # HOW. 244 holds the moved identity, so its Preferences.xml holds the account's
@@ -53,12 +53,12 @@ step "Preflight"
 [ -f "$PVE_SSH_KEY" ] || die "Proxmox SSH key not found: $PVE_SSH_KEY"
 src="$(identity on_244)"
 dest="$(identity on_236)"
-[ -n "$dest" ] || die "Plex on ${DEST_VMID} does not answer on 127.0.0.1:32400. Run playbooks/reset-plex-gpu.yml first."
+[ -n "$dest" ] || die "Plex on ${DEST_VMID} does not answer on 127.0.0.1:32400. Run playbooks/reset-plex-home.yml first."
 src_id="$(field machineIdentifier "$src")"
 dest_id="$(field machineIdentifier "$dest")"
 [ -n "$dest_id" ] || die "${DEST_VMID} answered without a machineIdentifier"
 if [ -n "$src_id" ] && [ "$src_id" = "$dest_id" ]; then
-  die "${DEST_VMID} and ${SRC_VMID} share one identity. Stop ${DEST_VMID} and run playbooks/reset-plex-gpu.yml."
+  die "${DEST_VMID} and ${SRC_VMID} share one identity. Stop ${DEST_VMID} and run playbooks/reset-plex-home.yml."
 fi
 if [ "$(field claimed "$dest")" = "1" ]; then
   step "${DEST_VMID} is already claimed, nothing to do"
@@ -106,4 +106,4 @@ printf '  %s reports claimed="1" as a new server\n' "$DEST_VMID"
 
 step "Done"
 printf 'Next, from media-iac/ansible:\n'
-printf '  ansible-playbook -i inventory/hosts.yml playbooks/configure-plex-settings.yml --limit plex-gpu\n'
+printf '  ansible-playbook -i inventory/hosts.yml playbooks/configure-plex-settings.yml --limit plex-home\n'

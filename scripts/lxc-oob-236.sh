@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lxc-oob-236.sh — apply every root@pam-gated setting to plex-gpu (236)
+# lxc-oob-236.sh — apply every root@pam-gated setting to plex-home (236)
 # out-of-band, on pve02, over SSH-as-root: the two media bind mounts, the Quick
 # Sync render device, and the container features. (PET-311)
 #

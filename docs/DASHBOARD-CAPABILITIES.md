@@ -80,7 +80,7 @@ single cause, and it was the probe's, not the stack's:
 - **The probe was pointed at a dead host.** `ip_for plex` still returned
   `192.168.50.140` — plex 103, which died with pve01 and was never rebuilt. All four
   Plex probes had been reporting a hard NO against an address that answers nothing.
-  Repointed to `192.168.50.236` (plex-gpu, VMID 236, pve02), all four pass, and the
+  Repointed to `192.168.50.236` (plex-home, VMID 236, pve02), all four pass, and the
   technique needed no change at all: read the token out of `Preferences.xml` over SSH,
   curl `127.0.0.1:32400`. It returns a full `MediaContainer` with 25 library sections.
 - **The one remaining NO is prowlarr's `/queue`**, exactly as recorded below. Still a
@@ -250,10 +250,10 @@ Prowlarr's value to a dashboard is `GET /indexer` **[live]** — when nothing is
 found at all, a dead indexer is usually why, and that is a fourth tab to go
 check.
 
-### Plex (plex-gpu 236 /.236 on pve02 · `:32400` · `X-Plex-Token` header)
+### Plex (plex-home 236 /.236 on pve02 · `:32400` · `X-Plex-Token` header)
 
 This header read `103` until the re-probe above. That host died with pve01 on
-2026-09-03; plex-gpu 236 is the only Plex, and every row below was re-read against it.
+2026-09-03; plex-home 236 is the only Plex, and every row below was re-read against it.
 
 Token from `Preferences.xml` **[live]**. XML by default — send
 `Accept: application/json`.

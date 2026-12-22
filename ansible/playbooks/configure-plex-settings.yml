@@ -23,7 +23,7 @@
 # file can then take the whole upload link. docs/runbooks/plex-direct-play.md holds
 # the narrower alternative and the revert.
 #
-# SEPARATE FROM bootstrap-plex-gpu.yml ON PURPOSE. That playbook installs Plex on a
+# SEPARATE FROM bootstrap-plex-home.yml ON PURPOSE. That playbook installs Plex on a
 # fresh container and is documented run-once; this one converges a setting on a
 # claimed server and is safe to re-run. Folding Plex into media-roles.yml stays the
 # open question PET-354 left alone.
@@ -32,11 +32,11 @@
 # running keeps the decision it started with, so this holds no in-use guard.
 
 - name: Converge the Plex libraries and playback limits
-  hosts: plex-gpu
+  hosts: plex-home
   become: true
   gather_facts: false
   roles:
-    # Libraries first: a server reset by reset-plex-gpu.yml has none, and the role finds
+    # Libraries first: a server reset by reset-plex-home.yml has none, and the role finds
     # both on a server that already holds them and creates nothing.
     - plex-libraries
     - plex-settings
