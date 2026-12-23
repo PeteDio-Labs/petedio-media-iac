@@ -1,4 +1,23 @@
 ---
+# ------------------------------------------------------------------- the zone --
+# ButlerStartHour and ButlerEndHour are hours on the server's clock. The declared
+# values are UTC hours, so on another zone they would put maintenance in the day.
+- name: Plex settings — read the host's time zone
+  when: "'ButlerStartHour' in plex_settings_prefs"
+  ansible.builtin.command: date +%z
+  register: plex_settings_utc_offset
+  changed_when: false
+  check_mode: false
+
+- name: Plex settings — refuse UTC maintenance hours on a host that is not on UTC
+  when: "'ButlerStartHour' in plex_settings_prefs"
+  ansible.builtin.assert:
+    that: plex_settings_utc_offset.stdout == '+0000'
+    fail_msg: >-
+      {{ inventory_hostname }} is at offset {{ plex_settings_utc_offset.stdout }}, not
+      UTC. Set its time zone to Etc/UTC first (PET-989), then run this again.
+    success_msg: "{{ inventory_hostname }} is on UTC."
+
 # ------------------------------------------------------------------- the token --
 # The token lives in Preferences.xml on the server. Read it from there rather than
 # storing a copy: the plex-connect role made the same call, and a second copy is a
