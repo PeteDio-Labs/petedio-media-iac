@@ -204,6 +204,11 @@ Playbooks: `check-updates.yml` (version report; it still converges config) · `u
 `media-roles.yml` is the shared play body both update entry points import, so a
 dry-run and an apply exercise the same code.
 
+**Unattended security updates are the `unattended_upgrades` tag** of `media-base` (PET-1232).
+The tag is opt-in. It installs the Debian security suite only and never reboots. Run it from
+`ansible/` with `ansible-playbook playbooks/media-roles.yml --tags unattended_upgrades`, and add
+`--check --diff` first.
+
 **Bazarr's declared config is the `bazarr_config` tag** (PET-852). It reads the
 OpenSubtitles.com login from `kv/services/media/bazarr`, so it needs unsealed Vault and
 the `ansible` AppRole files. To converge install and version while Vault is sealed, pass
