@@ -122,7 +122,7 @@
 #   ansible-playbook playbooks/media-roles.yml --tags unattended_upgrades --check --diff
 # Security suite only, and no automatic reboot. App repositories (Grafana, Microsoft,
 # Docker) stay with the update playbooks and their in-use guards.
-- name: unattended-upgrades is installed
+- name: Unattended-upgrades is installed
   ansible.builtin.apt:
     name: unattended-upgrades
     state: present
