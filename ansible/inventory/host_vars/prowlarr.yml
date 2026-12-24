@@ -69,6 +69,13 @@ servarr_indexers:
   showRSS:
     enable: true
     min_seeders: 1
+  # A public TV indexer (PET-647). HOLD until Prowlarr has an indexer with this exact
+  # name: this role creates none, and the drift check fails on a missing name. The floor
+  # of 10 matches The Pirate Bay's, against low-seeded fakes. The note on showRSS above
+  # says EZTV cannot be added; a FlareSolverr request for eztvx.to passed on 2026-12-23.
+  EZTV:
+    enable: true
+    min_seeders: 10
   # Disabled on 2026-10-02 (PET-296): it served all three fake `.exe` releases
   # grabbed on 2026-09-29, each a single 869 MB executable named as a US TV episode.
   # It fed 7 of Sonarr's 369 grabs in the 30 days before, and the library holds no
