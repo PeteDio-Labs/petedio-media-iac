@@ -121,7 +121,7 @@ or MinIO target, or file-level sync of the `/var/lib/*arr` + `/opt/seerr/config`
 qbit config dirs.
 
 > ⚠ **`pct snapshot` is NOT a universal fallback here.** Every guest on pve03 —
-> **seerr (101), sonarr (104), radarr (105), prowlarr (109)** and flaresolverr — sits on
+> **seerr (101), sonarr (104), radarr (105), prowlarr (109)** — sits on
 > the `local` directory store, where Proxmox refuses with `snapshot feature is not
 > available`. That is exactly the set holding the \*arr databases. For those, take a
 > **tarball** of the config dir instead:
