@@ -216,10 +216,11 @@ runner is self-hosted inside the homelab (PET-163):
 | `validate` | PR **and** push | GitHub-hosted, ephemeral | `fmt` + `init -backend=false` + `validate`. No Vault, no LAN, no state. |
 | `apply` | push to `main` only | self-hosted, in the homelab | Vault OIDC creds, MinIO state, `plan` → `apply` |
 
-**PRs deliberately do not get a `terraform plan` comment.** A real plan needs the LAN
-backend and the provider credentials that are withheld from PR runs on purpose, so
-the authoritative plan is the operator's local one or the apply-on-merge log. If you
-came here expecting the PR plan to be the review surface: that changed with PET-163.
+**A same-repo PR gets a plan comment** from `terraform-plan-pr.yml`, with addresses and counts
+only. It runs main's copy of the workflow after two guards. A PR that changes a provider,
+backend, variable default, module source or file read gets no plan, so plan it locally with
+`scripts/tf-plan-media.sh`. The authoritative plan is the apply-on-merge log. See
+[docs/workflows/terraform-plan-pr.md](docs/workflows/terraform-plan-pr.md).
 
 `apply` is live (`MEDIA_APPLY_ENABLED=true`), so **a squash-merge really does apply**.
 Pushes are filtered with `paths-ignore` so a docs-only merge doesn't mint credentials
