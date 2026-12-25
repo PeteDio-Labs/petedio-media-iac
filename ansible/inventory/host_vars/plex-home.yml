@@ -75,3 +75,8 @@ plex_settings_extra_prefs:
   # keeps the library's thumbnails near 3 GB on 236's 32 GB disk (MED-11).
   GenerateBIFBehavior: scheduled
   GenerateBIFFrameInterval: 5
+  # The nightly maintenance window, in the server's own time. Both servers run UTC, so
+  # 07:00 to 10:00 is 02:00 to 05:00 Eastern standard time (PET-989). roles/plex-settings
+  # refuses to write these hours while the host is on any other zone.
+  ButlerStartHour: 7
+  ButlerEndHour: 10

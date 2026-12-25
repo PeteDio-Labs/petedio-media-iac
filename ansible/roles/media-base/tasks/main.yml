@@ -115,3 +115,43 @@
   when:
     - media_base_logind.stdout | trim == 'failed'
     - "'systemd-logind.service' not in media_base_masked_units"
+
+# ── Unattended security updates (PET-1232) ─────────────────────────────────
+# Opt-in: `never` keeps these out of every run that does not ask for the tag, because
+# nobody has measured what the guests run. Read it first, then apply:
+#   ansible-playbook playbooks/media-roles.yml --tags unattended_upgrades --check --diff
+# Security suite only, and no automatic reboot. App repositories (Grafana, Microsoft,
+# Docker) stay with the update playbooks and their in-use guards.
+- name: Unattended-upgrades is installed
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+    update_cache: false
+  tags: [never, unattended_upgrades]
+
+- name: Unattended upgrades take the Debian security suite only and never reboot
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52media-security-updates
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Managed by petedio-media-iac, roles/media-base (PET-1232).
+      #clear Unattended-Upgrade::Allowed-Origins;
+      #clear Unattended-Upgrade::Origins-Pattern;
+      Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+      };
+      Unattended-Upgrade::Automatic-Reboot "false";
+  tags: [never, unattended_upgrades]
+
+- name: The daily apt timers run unattended-upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  tags: [never, unattended_upgrades]
