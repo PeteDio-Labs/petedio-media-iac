@@ -315,7 +315,7 @@ module "sonarr" {
   ipv4_address     = "192.168.50.15/24"
   cores            = 2
   memory_dedicated = 1024
-  disk_size        = 4
+  disk_size        = 8
   datastore_id     = "local"
   ipv6_auto        = true # created with ip6=auto
   ssh_public_key   = var.ssh_public_key
@@ -337,7 +337,7 @@ module "radarr" {
   ipv4_address     = "192.168.50.16/24"
   cores            = 2
   memory_dedicated = 1024
-  disk_size        = 4
+  disk_size        = 8
   datastore_id     = "local"
   ipv6_auto        = true # created with ip6=auto
   ssh_public_key   = var.ssh_public_key
@@ -405,7 +405,7 @@ module "prowlarr" {
   ipv4_address     = "192.168.50.20/24"
   cores            = 1
   memory_dedicated = 1024
-  disk_size        = 4
+  disk_size        = 8
   datastore_id     = "local"
   ssh_public_key   = var.ssh_public_key
   target_node      = "pve03"
