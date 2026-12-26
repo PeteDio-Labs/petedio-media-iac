@@ -1,8 +1,16 @@
 ---
+# Ansible Galaxy collections used by this repo. Install with, from this directory:
+#   ansible-galaxy collection install -r requirements.yml
+# Every entry is a copy in vendor/, so the install reads nothing from galaxy.ansible.com.
+# A Galaxy outage on 2026-12-26 blocked CI and deploys. vendor/README.md says how to
+# change a version. List every dependency here too, or the install asks Galaxy for it.
 collections:
-  - name: community.general
-    version: ">=10.0.0"
+  - name: vendor/community-general-14.1.0.tar.gz
+    type: file
   # docker_compose_v2 — drives the qbittorrent-vpn stack (gluetun + qbittorrent
   # + port-sync) through the docker CLI already present on LXC 110.
-  - name: community.docker
-    version: ">=4.0.0"
+  - name: vendor/community-docker-5.4.2.tar.gz
+    type: file
+  # A dependency of community.docker and community.general.
+  - name: vendor/community-library_inventory_filtering_v1-1.1.5.tar.gz
+    type: file
