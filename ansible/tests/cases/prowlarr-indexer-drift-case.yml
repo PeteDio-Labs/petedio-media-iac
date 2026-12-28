@@ -6,6 +6,7 @@
   ansible.builtin.set_fact:
     servarr_indexers: "{{ drift_case.declare | default(declared) }}"
     servarr_indexers_live: []
+    servarr_sync_profiles_live: "{{ drift_case.profiles | default(profiles) }}"
     servarr_indexer_puts: []
     servarr_indexer_drift: []
     drift_failed: false
@@ -18,6 +19,7 @@
     servarr_indexers_live: >-
       {{ servarr_indexers_live
          + [live | combine({'enable': ci_edit.enable} if 'enable' in ci_edit else {})
+                 | combine({'appProfileId': ci_edit.profile} if 'profile' in ci_edit else {})
                  | combine({'fields': ci_fields})] }}
   loop: >-
     {{ indexer_fixture | rejectattr('name', 'in', drift_case.drop | default([])) | list
@@ -73,12 +75,13 @@
     want: "{{ drift_case.want_puts[put.name] }}"
     put_seeder: "{{ put.fields | selectattr('name', 'equalto', servarr_indexer_seeders_field) | first }}"
     others: "{{ put.fields | rejectattr('name', 'equalto', servarr_indexer_seeders_field) | list }}"
-    live_keep: "{{ {'enable': live.enable, 'fields': live.fields} }}"
+    live_keep: "{{ {'enable': live.enable, 'appProfileId': live.appProfileId, 'fields': live.fields} }}"
     live_others: "{{ live.fields | rejectattr('name', 'equalto', servarr_indexer_seeders_field) | list }}"
   ansible.builtin.assert:
     that:
       - put.enable == want.enable
       - put_seeder.value | default(none) == want.seeders
+      - put.appProfileId == want.profile | default(live.appProfileId)
       - (put | combine(live_keep)) == live
       - put.fields | map(attribute='name') | list == live.fields | map(attribute='name') | list
       - others == live_others

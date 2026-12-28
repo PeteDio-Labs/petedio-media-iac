@@ -28,8 +28,11 @@ servarr_update_wait_delay: 15
 # include tasks/indexers.yml. prowlarr sets it in inventory/host_vars/prowlarr.yml,
 # which also says why each value is what it is.
 #
-# Each entry takes `enable` (required) and `min_seeders` (optional). Leave
-# `min_seeders` out and the role never reads or writes that indexer's floor.
+# Each entry takes `enable` (required), `min_seeders` and `sync_profile` (both optional).
+# Leave `min_seeders` out and the role never reads or writes that indexer's floor.
+# `sync_profile` names a Prowlarr sync profile, which sets whether the apps use the indexer
+# for RSS, automatic and interactive search. It applies to every app Prowlarr syncs. Leave
+# it out and the role never changes that indexer's profile.
 #
 # Opt-in: tasks/main.yml tags the include `never`, so the role touches indexers
 # only on a run that passes `--tags indexers`. A version update never does.

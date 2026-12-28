@@ -2,12 +2,15 @@
 # include this exact file rather than a copy of it, the same reason the
 # qbittorrent-vpn role keeps `digest-verdict.yml` apart. Everything here is pure:
 # it reads `servarr_indexers` (declared) and `servarr_indexers_live` (the JSON
-# list GET /api/v1/indexer returns) and sets facts. It touches no host.
+# list GET /api/v1/indexer returns) and sets facts. It touches no host. An entry that
+# declares `sync_profile` also needs `servarr_sync_profiles_live`, the JSON list
+# GET /api/v1/appprofile returns.
 # `tests/prowlarr-indexer-drift.yml` feeds it recorded lists.
 #
 # It sets:
 #   servarr_indexer_puts   the full live object of each drifting indexer, changed
-#                          only in `enable` and the seeder field's `value`
+#                          only in `enable`, `appProfileId` and the seeder field's
+#                          `value`
 #   servarr_indexer_drift  one line per drifting indexer, for the report
 #
 # The objects can hold a private tracker's credentials, so every task that
@@ -57,8 +60,26 @@
     si_live: "{{ servarr_indexers_live | selectattr('name', 'equalto', si.key) | first }}"
   when: servarr_indexer_seeders_field not in (si_live.fields | default([]) | map(attribute='name') | list)
 
+# `sync_profile` is a name, and Prowlarr stores an ID. A name that matches no profile, or
+# more than one, has no ID to write, so it fails for the same reason a missing indexer does.
+- name: Servarr — fail when a declared sync profile does not match exactly one
+  vars:
+    servarr_profile_names: "{{ servarr_sync_profiles_live | default([]) | map(attribute='name') | list }}"
+    servarr_profile_unique: >-
+      {{ servarr_profile_names | community.general.counter | dict2items
+         | selectattr('value', 'equalto', 1) | map(attribute='key') | list }}
+    servarr_profile_bad: >-
+      {{ servarr_indexers | dict2items | selectattr('value.sync_profile', 'defined')
+         | rejectattr('value.sync_profile', 'in', servarr_profile_unique)
+         | map(attribute='key') | list }}
+  ansible.builtin.fail:
+    msg: >-
+      The sync_profile of {{ servarr_profile_bad | to_json }} must match exactly one
+      Prowlarr sync profile. It has {{ servarr_profile_names | to_json }}.
+  when: (servarr_profile_bad | length) > 0
+
 # One pass per declared indexer. A drifting one contributes its live object with
-# only `enable` and the seeder field's `value` replaced. Every other key, and the
+# only `enable`, `appProfileId` and the seeder field's `value` replaced. Every other key, and the
 # order of `fields`, stays as Prowlarr returned it, because PUT replaces the whole
 # indexer. Prowlarr omits `value` when a field is unset, so an absent value reads
 # as none.
@@ -66,13 +87,15 @@
   ansible.builtin.set_fact:
     servarr_indexer_puts: >-
       {{ servarr_indexer_puts
-         + [si_live | combine({'enable': si_want_enable, 'fields': si_fields_new})] }}
+         + [si_live | combine({'enable': si_want_enable, 'appProfileId': si_want_profile, 'fields': si_fields_new})] }}
     servarr_indexer_drift: >-
       {{ servarr_indexer_drift
          + [si.key ~ ' (id ' ~ si_live.id ~ '):'
             ~ (' enable ' ~ si_live.enable ~ ' -> ' ~ si_want_enable if si_enable_drift else '')
             ~ (' min_seeders ' ~ (si_have_seeders | default('unset', true)) ~ ' -> ' ~ si_want_seeders
-               if si_seeders_drift else '')] }}
+               if si_seeders_drift else '')
+            ~ (' sync_profile ' ~ si_have_profile_name ~ ' -> ' ~ si.value.sync_profile
+               if si_profile_drift else '')] }}
   loop: "{{ servarr_indexers | dict2items }}"
   loop_control:
     loop_var: si
@@ -89,10 +112,18 @@
     si_seeders_drift: >-
       {{ si_seeders_managed
          and (si_have_seeders is none or (si_have_seeders | int) != si_want_seeders) }}
+    si_profiles: "{{ servarr_sync_profiles_live | default([]) }}"
+    si_have_profile_name: >-
+      {{ si_profiles | selectattr('id', 'equalto', si_live.appProfileId)
+         | map(attribute='name') | first | default('id ' ~ si_live.appProfileId) }}
+    si_want_profile: >-
+      {{ (si_profiles | selectattr('name', 'equalto', si.value.sync_profile) | first).id
+         if si.value.sync_profile is defined else si_live.appProfileId }}
+    si_profile_drift: "{{ (si_live.appProfileId | int) != (si_want_profile | int) }}"
     si_fields_new: >-
       {{ si_live.fields[:si_idx | int]
          + [si_live.fields[si_idx | int] | combine({'value': si_want_seeders})]
          + si_live.fields[si_idx | int + 1:]
          if si_seeders_drift else si_live.fields }}
-  when: si_enable_drift or si_seeders_drift
+  when: si_enable_drift or si_seeders_drift or si_profile_drift
   no_log: true
