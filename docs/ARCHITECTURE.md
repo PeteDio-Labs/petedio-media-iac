@@ -37,7 +37,6 @@ flowchart TB
             SONARR["sonarr · 104 · .15<br/>ipv6 auto"]
             RADARR["radarr · 105 · .16<br/>ipv6 auto"]
             PROWLARR["prowlarr · 109 · .20"]
-            FLARE["flaresolverr · 102 · .150<br/>DHCP · unmanaged"]
         end
         NFS["/mnt/media + /mnt/downloads<br/>NFS from pve02, identical paths"]
     end
@@ -95,9 +94,7 @@ flowchart TB
 - **Pool membership** (`pool.tf`, PET-56) puts the six declared LXCs — 101, 104, 105,
   109, 110, 236 — in a Terraform-managed Proxmox resource pool. Add-only; it was the
   one change in the first real apply.
-- **filebrowser (102)** is **decommissioned** — PET-82 is Done — but **VMID 102 is
-  live**. The number was reused and 102 is flaresolverr on pve03 (`.150`, DHCP,
-  deliberately unmanaged), which is what the diagram above shows. The app is gone;
-  the number is not free. Neither is modelled in Terraform here.
+- **filebrowser (102)** is **decommissioned** (PET-82). The VMID was reused for
+  flaresolverr, which PET-1373 destroyed.
 - **The 21x renumber is canceled** (PET-49) — these legacy VMIDs/IPs are permanent,
   not an interim state waiting on a migration.

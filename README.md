@@ -166,7 +166,6 @@ host.
 | Host | VMID | IP | Node | Notes |
 |---|---|---|---|---|
 | seerr | 101 | .33 | pve03 | `local` store; no bind-mounts |
-| flaresolverr | 102 | .150 (DHCP) | pve03 | the VMID filebrowser once used |
 | sonarr | 104 | .15 | pve03 | `local`; `/mnt/media` + `/downloads` are NFS binds from pve02 |
 | radarr | 105 | .16 | pve03 | same |
 | prowlarr | 109 | .20 | pve03 | same |
@@ -184,7 +183,7 @@ petedio-iac returns no VMID in 100–110. There was no old side left to `state r
 That is what unblocked `MEDIA_APPLY_ENABLED`.
 
 **filebrowser** was the old file/image store and is **decommissioned** — `PET-82` is
-Done. The app is gone; VMID 102 was reused by flaresolverr.
+Done. The app is gone; VMID 102 was reused by flaresolverr, which `PET-1373` destroyed.
 
 ## How to run (local, Mac on the LAN)
 

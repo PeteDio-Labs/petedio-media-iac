@@ -40,9 +40,7 @@
 # (zero drift). The original capture was read off pve01 on 2026-06-04; the shapes
 # below have been re-grounded against pve02 and pve03 since that node died.
 #
-# NOT in this file: flaresolverr (102) on pve03 — DHCP, deliberately unmanaged.
-# VMID 102 was filebrowser, decommissioned in PET-82, and the NUMBER WAS REUSED.
-# The app is gone; the number is in service.
+# VMID 102 is free: filebrowser (PET-82) and then flaresolverr (PET-1373) are gone.
 #
 # Per-host variances captured below:
 #   - rootfs datastore: local-lvm on pve02 (110, 236) vs the plain `local`

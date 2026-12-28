@@ -112,8 +112,7 @@ new work into PR descriptions no longer applies — file it in Plane instead.
    config <id>`, or `/api2/json/cluster/resources?type=vm` for placement across
    both nodes. Same rule applies to this file.
    ⚠ **Not `192.168.50.10`.** That was pve01's address and now belongs to **pve03**,
-   which holds the arr stack (101, 104, 105, 109), flaresolverr 102 and the whole
-   platform tier. pve02 is `192.168.50.11` and holds only qbittorrent-vpn 110, plex-home
+   which holds the arr stack (101, 104, 105, 109) and the whole platform tier. pve02 is `192.168.50.11` and holds only qbittorrent-vpn 110, plex-home
    236 and runner-233. An address is not a name.
 4. **Secrets in Vault, never in code.** qBittorrent's **Proton WireGuard key and
    addresses** live at `kv/services/media/qbittorrent`, seeded under PET-452. The
@@ -167,16 +166,15 @@ new work into PR descriptions no longer applies — file it in Plane instead.
 Ground-truthed against `/cluster/resources` on 2026-09-06 (PET-354).
 
 **pve03** (`192.168.50.10`) — seerr 101/.33 (eth1-only, no mounts) · sonarr 104/.15 ·
-radarr 105/.16 · prowlarr 109/.20 · bazarr 222/.222 (subtitles, PET-852), plus
-flaresolverr 102/.150 (DHCP, unmanaged) and the platform tier.
+radarr 105/.16 · prowlarr 109/.20 · bazarr 222/.222 (subtitles, PET-852), plus the
+platform tier.
 **pve02** (`192.168.50.11`) — qbittorrent-vpn 110/.21 (Gluetun/Proton) ·
 plex-home 236/.236 (Quick Sync; also tailnet `100.97.96.88`).
 
 Gone, do not re-add: **plex 103/.140** died with pve01 on 2026-09-03 and was not
 rebuilt — plex-home 236 is the only Plex, and there is no cold spare. **lidarr 100/.14**
-removed under PET-319. **filebrowser 102** decommissioned under PET-82 — but the VMID
-was reused and 102 is flaresolverr now, so "102 is gone" is true of the app and false
-of the number.
+removed under PET-319. **filebrowser 102** decommissioned under PET-82. The VMID was
+reused for **flaresolverr**, which PET-1373 destroyed.
 
 `sdb3-storage` was pve01's and is `disabled` in `pvesm status`; the rootfs-datastore
 variance it caused no longer applies to the rebuilt guests.
