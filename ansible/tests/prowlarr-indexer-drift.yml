@@ -9,13 +9,13 @@
 # Prowlarr v1's and matching the settings the vault records, edits it, and
 # asserts which indexers the drift would PUT and with what.
 #
-# Expect two 'fatal' lines and rescued=2 in the recap: the missing-name and
-# shared-name cases, each caught so the test can assert on its message rather
+# Expect four 'fatal' lines and rescued=4 in the recap: the missing-name, shared-name,
+# missing-profile and shared-profile cases, each caught so the test can assert on its message rather
 # than end the run.
 #
 # WHAT IT EXISTS TO CATCH. PUT replaces the whole indexer, so a PUT built wrong
 # can change far more than one flag. Every case also checks that each PUT object
-# equals the live object in every key but `enable` and the seeder field's value.
+# equals the live object in every key but `enable`, `appProfileId` and the seeder field's value.
 - name: Prowlarr indexer drift — recorded answers
   hosts: localhost
   connection: local
@@ -33,6 +33,10 @@
       Nyaa.si: {enable: true, min_seeders: 5}
       leech24: {enable: false}
       showRSS: {enable: true, min_seeders: 1}
+    # GET /api/v1/appprofile, cut to the keys the drift reads.
+    profiles:
+      - {id: 1, name: Standard}
+      - {id: 2, name: Manual only}
     drift_cases:
       - name: live matches the declaration
         want_puts: {}
@@ -104,6 +108,53 @@
         duplicate: The Pirate Bay
         want_failed: true
         want_msg_has: Prowlarr has more than one named ["The Pirate Bay"]
+
+      - name: showRSS on the manual-only profile live, Standard declared
+        declare:
+          showRSS: {enable: true, min_seeders: 1, sync_profile: Standard}
+        edit:
+          showRSS: {profile: 2}
+        want_puts:
+          showRSS: {enable: true, seeders: 1, profile: 1}
+
+      - name: the declared profile already matches
+        declare:
+          showRSS: {enable: true, min_seeders: 1, sync_profile: Standard}
+        want_puts: {}
+
+      # The shape of the PET-647 change: the floor and the profile move together.
+      - name: the floor and the profile drift on one indexer
+        declare:
+          showRSS: {enable: true, min_seeders: 5, sync_profile: Standard}
+        edit:
+          showRSS: {profile: 2}
+        want_puts:
+          showRSS: {enable: true, seeders: 5, profile: 1}
+
+      # No sync_profile declared, so a write for another reason keeps the live profile.
+      - name: an unmanaged profile survives a floor write
+        edit:
+          showRSS: {seeders: 10, profile: 2}
+        want_puts:
+          showRSS: {enable: true, seeders: 1, profile: 2}
+
+      - name: an unmanaged profile is not drift
+        edit:
+          showRSS: {profile: 2}
+        want_puts: {}
+
+      - name: a declared profile is missing from Prowlarr
+        declare:
+          showRSS: {enable: true, sync_profile: Nope}
+        want_failed: true
+        want_msg_has: The sync_profile of ["showRSS"] must match exactly one
+
+      - name: two live profiles share the declared name
+        declare:
+          showRSS: {enable: true, sync_profile: Standard}
+        profiles: [{id: 1, name: Standard}, {id: 3, name: Standard}]
+        want_failed: true
+        want_msg_has: It has ["Standard", "Standard"]
   tasks:
     - name: The fixture holds the five declared indexers
       ansible.builtin.assert:

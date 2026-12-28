@@ -69,6 +69,18 @@ servarr_indexers:
   showRSS:
     enable: true
     min_seeders: 1
+  # A public meta-search indexer, added through the API in November 2026 and declared under
+  # PET-647 as the second automatic source beside The Pirate Bay. `Standard` turns on RSS,
+  # automatic and interactive search in both Sonarr and Radarr. Before PET-647 it sat on a
+  # manual-only profile, so an automatic search skipped it.
+  # The floor is 5, not The Pirate Bay's 10. On 2026-12-27 Knaben held 23 missing Jane the
+  # Virgin episodes in 1080p at 3 to 11 seeders: a floor of 10 allows 4, and 5 allows 21.
+  # A higher floor is weak protection from fakes, because the 2026-09-29 ones advertised
+  # thousands of seeders.
+  Knaben:
+    enable: true
+    min_seeders: 5
+    sync_profile: Standard
   # Disabled on 2026-10-02 (PET-296): it served all three fake `.exe` releases
   # grabbed on 2026-09-29, each a single 869 MB executable named as a US TV episode.
   # It fed 7 of Sonarr's 369 grabs in the 30 days before, and the library holds no
